@@ -118,7 +118,7 @@ done <<< "$SUBJECTS"
 if [ "$BAD" -gt 0 ]; then
   fail "$BAD commit(s) are not English Conventional Commits (<=72 chars)."
 fi
-echo "[OK] All commits since ${LAST_TAG:-repository start} are English Conventional Commits."
+echo "[OK] All commits in ${COMMIT_RANGE} are English Conventional Commits."
 
 if ! changelog_unreleased_has_content; then
   fail "CHANGELOG.md has no content under [Unreleased]."
