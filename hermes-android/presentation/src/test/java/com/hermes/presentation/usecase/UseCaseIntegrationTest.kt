@@ -1,7 +1,9 @@
 package com.hermes.presentation.usecase
 
 import com.hermes.domain.model.IdentityIdentifier
+import com.hermes.domain.model.Application
 import com.hermes.domain.model.ApplicationAccount
+import com.hermes.domain.model.BindingHistoryRecord
 import com.hermes.domain.model.IdentifierBinding
 import com.hermes.domain.model.WarningRecord
 import com.hermes.domain.model.IdentifierDeactivation
@@ -15,6 +17,7 @@ import com.hermes.domain.valueobject.DeactivationType
 import com.hermes.domain.valueobject.DeactivationStatus
 import com.hermes.domain.repository.IdentityIdentifierRepository
 import com.hermes.domain.repository.ApplicationAccountRepository
+import com.hermes.domain.repository.ApplicationRepository
 import com.hermes.domain.repository.IdentifierBindingRepository
 import com.hermes.domain.repository.WarningRecordRepository
 import com.hermes.domain.repository.IdentifierDeactivationRepository
@@ -54,6 +57,7 @@ class UseCaseIntegrationTest {
     // Mock Repositories
     private lateinit var identifierRepository: MockIdentityIdentifierRepository
     private lateinit var accountRepository: MockApplicationAccountRepository
+    private lateinit var applicationRepository: MockApplicationRepository
     private lateinit var bindingRepository: MockIdentifierBindingRepository
     private lateinit var warningRepository: MockWarningRecordRepository
     private lateinit var deactivationRepository: MockIdentifierDeactivationRepository
@@ -82,28 +86,58 @@ class UseCaseIntegrationTest {
         // 初始化 Mock Repositories
         identifierRepository = MockIdentityIdentifierRepository()
         accountRepository = MockApplicationAccountRepository()
+        applicationRepository = MockApplicationRepository()
         bindingRepository = MockIdentifierBindingRepository()
         warningRepository = MockWarningRecordRepository()
         deactivationRepository = MockIdentifierDeactivationRepository()
         bindingHistoryRepository = MockBindingHistoryRepository()
 
-        // 初始化 UseCases
+        // 初始化 UseCases（严格对齐当前主代码构造函数签名）
         addIdentifierUseCase = AddIdentifierUseCase(identifierRepository)
         getIdentifierListUseCase = GetIdentifierListUseCase(identifierRepository, bindingRepository)
-        getIdentifierDetailUseCase = GetIdentifierDetailUseCase(identifierRepository, bindingRepository, accountRepository)
-        deleteIdentifierUseCase = DeleteIdentifierUseCase(identifierRepository, bindingRepository)
+        getIdentifierDetailUseCase = GetIdentifierDetailUseCase(
+            identifierRepository,
+            bindingRepository,
+            accountRepository,
+            applicationRepository
+        )
+        deleteIdentifierUseCase = DeleteIdentifierUseCase(
+            identifierRepository,
+            bindingRepository,
+            accountRepository,
+            applicationRepository
+        )
         checkDuplicateUseCase = CheckDuplicateIdentifierUseCase(identifierRepository)
         addAccountUseCase = AddAccountUseCase(accountRepository)
-        getAccountListUseCase = GetAccountListUseCase(accountRepository, bindingRepository)
-        getAccountDetailUseCase = GetAccountDetailUseCase(accountRepository, bindingRepository)
+        getAccountListUseCase = GetAccountListUseCase(accountRepository, applicationRepository)
+        getAccountDetailUseCase = GetAccountDetailUseCase(
+            accountRepository,
+            applicationRepository,
+            bindingRepository,
+            identifierRepository
+        )
         bindIdentifierUseCase = BindIdentifierUseCase(bindingRepository, bindingHistoryRepository)
         unbindIdentifierUseCase = UnbindIdentifierUseCase(bindingRepository, bindingHistoryRepository)
         switchBindingUseCase = SwitchBindingIdentifierUseCase(bindingRepository, bindingHistoryRepository)
-        scheduleDeactivationUseCase = ScheduleDeactivationUseCase(identifierRepository, deactivationRepository, warningRepository)
-        cancelDeactivationUseCase = CancelDeactivationUseCase(identifierRepository, deactivationRepository, warningRepository)
-        triggerWarningUseCase = TriggerWarningUseCase(warningRepository)
+        scheduleDeactivationUseCase = ScheduleDeactivationUseCase(identifierRepository, deactivationRepository)
+        cancelDeactivationUseCase = CancelDeactivationUseCase(
+            identifierRepository,
+            deactivationRepository,
+            warningRepository
+        )
+        triggerWarningUseCase = TriggerWarningUseCase(
+            warningRepository,
+            bindingRepository,
+            accountRepository,
+            applicationRepository
+        )
         handleWarningUseCase = HandleWarningUseCase(warningRepository)
-        analyzeImpactUseCase = AnalyzeImpactUseCase(bindingRepository, accountRepository)
+        analyzeImpactUseCase = AnalyzeImpactUseCase(
+            identifierRepository,
+            bindingRepository,
+            accountRepository,
+            applicationRepository
+        )
     }
 
     // ========== AddIdentifierUseCase 测试 ==========
@@ -182,7 +216,7 @@ class UseCaseIntegrationTest {
     @Test
     fun `标识列表应包含绑定账户数`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
 
         // 绑定
         bindIdentifierUseCase(account.id!!, identifier.id!!, listOf(BindingPurpose.LOGIN))
@@ -225,14 +259,14 @@ class UseCaseIntegrationTest {
     @Test
     fun `删除有绑定标识应抛出异常`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
         bindIdentifierUseCase(account.id!!, identifier.id!!, listOf(BindingPurpose.LOGIN))
 
         try {
             deleteIdentifierUseCase(identifier.id!!)
             fail("Should throw IllegalArgumentException for bound identifier")
         } catch (e: IllegalArgumentException) {
-            assertTrue(e.message!!.contains("binding"))
+            assertTrue(e.message!!.contains("bound accounts"))
         }
     }
 
@@ -240,12 +274,13 @@ class UseCaseIntegrationTest {
 
     @Test
     fun `添加账户应成功`() = runBlocking {
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", "测试昵称")
 
         assertNotNull(account.id)
         assertEquals(1L, account.applicationId)
         assertEquals("测试账号", account.accountName)
         assertEquals("account001", account.accountIdentifier)
+        assertEquals("测试昵称", account.nickname)
         assertEquals(AccountStatus.ACTIVE, account.status)
     }
 
@@ -254,7 +289,7 @@ class UseCaseIntegrationTest {
     @Test
     fun `绑定标识到账户应成功`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
 
         val binding = bindIdentifierUseCase(
             accountId = account.id!!,
@@ -270,7 +305,7 @@ class UseCaseIntegrationTest {
     @Test
     fun `绑定时用途为空应抛出异常`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
 
         try {
             bindIdentifierUseCase(account.id!!, identifier.id!!, emptyList())
@@ -283,7 +318,7 @@ class UseCaseIntegrationTest {
     @Test
     fun `绑定历史记录应被创建`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
 
         bindIdentifierUseCase(account.id!!, identifier.id!!, listOf(BindingPurpose.LOGIN))
 
@@ -296,7 +331,7 @@ class UseCaseIntegrationTest {
     @Test
     fun `解绑标识应成功`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
         bindIdentifierUseCase(account.id!!, identifier.id!!, listOf(BindingPurpose.LOGIN))
 
         unbindIdentifierUseCase(account.id!!, identifier.id!!)
@@ -308,7 +343,7 @@ class UseCaseIntegrationTest {
     @Test
     fun `解绑后应创建历史记录`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
         bindIdentifierUseCase(account.id!!, identifier.id!!, listOf(BindingPurpose.LOGIN))
 
         unbindIdentifierUseCase(account.id!!, identifier.id!!)
@@ -323,7 +358,7 @@ class UseCaseIntegrationTest {
     fun `更换绑定标识应成功`() = runBlocking {
         val oldIdentifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138001")
         val newIdentifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138002")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
         bindIdentifierUseCase(account.id!!, oldIdentifier.id!!, listOf(BindingPurpose.LOGIN))
 
         switchBindingUseCase(account.id!!, oldIdentifier.id!!, newIdentifier.id!!)
@@ -337,7 +372,7 @@ class UseCaseIntegrationTest {
     fun `更换绑定标识应保留用途`() = runBlocking {
         val oldIdentifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138001")
         val newIdentifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138002")
-        val account = addAccountUseCase(1L, "测试账号", "account001")
+        val account = addAccountUseCase(1L, "测试账号", "account001", null)
         bindIdentifierUseCase(account.id!!, oldIdentifier.id!!, listOf(BindingPurpose.LOGIN, BindingPurpose.VERIFICATION))
 
         switchBindingUseCase(account.id!!, oldIdentifier.id!!, newIdentifier.id!!)
@@ -413,13 +448,12 @@ class UseCaseIntegrationTest {
             type = DeactivationType.PHONE_NUMBER_CHANGE
         )
 
-        // 模拟创建预警
+        // 模拟创建预警（级别与消息由 UseCase 根据绑定账户计算）
         triggerWarningUseCase(
             identifierId = identifier.id!!,
-            warningType = WarningType.DEACTIVATION_PLAN,
-            warningLevel = WarningLevel.MEDIUM,
-            message = "测试预警"
+            warningType = WarningType.DEACTIVATION_PLAN
         )
+        assertTrue(warningRepository.getByIdentifierId(identifier.id!!).isNotEmpty())
 
         cancelDeactivationUseCase(identifier.id!!, "不再更换")
 
@@ -435,14 +469,15 @@ class UseCaseIntegrationTest {
 
         val warning = triggerWarningUseCase(
             identifierId = identifier.id!!,
-            warningType = WarningType.DEACTIVATION_PLAN,
-            warningLevel = WarningLevel.HIGH,
-            message = "紧急处理"
+            warningType = WarningType.DEACTIVATION_PLAN
         )
 
         assertNotNull(warning.id)
         assertEquals(identifier.id!!, warning.identifierId)
-        assertEquals(WarningLevel.HIGH, warning.warningLevel)
+        assertEquals(WarningType.DEACTIVATION_PLAN, warning.warningType)
+        // 无绑定账户时按真实契约计算为 LOW 级别，并生成影响账户数说明
+        assertEquals(WarningLevel.LOW, warning.warningLevel)
+        assertTrue(warning.message.contains("affects 0 accounts"))
     }
 
     // ========== HandleWarningUseCase 测试 ==========
@@ -452,9 +487,7 @@ class UseCaseIntegrationTest {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
         val warning = triggerWarningUseCase(
             identifierId = identifier.id!!,
-            warningType = WarningType.DEACTIVATION_PLAN,
-            warningLevel = WarningLevel.MEDIUM,
-            message = "测试预警"
+            warningType = WarningType.DEACTIVATION_PLAN
         )
 
         handleWarningUseCase(warning.id!!)
@@ -468,15 +501,18 @@ class UseCaseIntegrationTest {
     @Test
     fun `影响分析应返回绑定账户列表`() = runBlocking {
         val identifier = addIdentifierUseCase(IdentifierType.PHONE, "13800138000")
-        val account1 = addAccountUseCase(1L, "账号1", "account001")
-        val account2 = addAccountUseCase(2L, "账号2", "account002")
+        val account1 = addAccountUseCase(1L, "账号1", "account001", null)
+        val account2 = addAccountUseCase(2L, "账号2", "account002", null)
 
         bindIdentifierUseCase(account1.id!!, identifier.id!!, listOf(BindingPurpose.LOGIN))
         bindIdentifierUseCase(account2.id!!, identifier.id!!, listOf(BindingPurpose.VERIFICATION))
 
         val impact = analyzeImpactUseCase(identifier.id!!)
 
-        assertEquals(2, impact.affectedAccounts.size)
+        assertNotNull(impact)
+        assertEquals(2, impact!!.affectedAccounts.size)
+        assertEquals(2, impact.totalAffectedCount)
+        assertEquals(WarningLevel.MEDIUM, impact.impactLevel)
     }
 
     // ========== Mock Repository 实现 ==========
@@ -486,7 +522,18 @@ class UseCaseIntegrationTest {
         private var nextId = 1L
 
         override suspend fun insert(identifier: IdentityIdentifier): IdentityIdentifier {
-            val inserted = identifier.copy(id = nextId++)
+            // IdentityIdentifier 是普通类（非 data class），按字段构造带 id 的副本
+            val inserted = IdentityIdentifier(
+                id = nextId++,
+                type = identifier.type,
+                value = identifier.value,
+                status = identifier.status,
+                plannedDeactTime = identifier.plannedDeactTime,
+                deactReason = identifier.deactReason,
+                remark = identifier.remark,
+                createdAt = identifier.createdAt,
+                updatedAt = identifier.updatedAt
+            )
             identifiers.add(inserted)
             return inserted
         }
@@ -538,7 +585,21 @@ class UseCaseIntegrationTest {
         private var nextId = 1L
 
         override suspend fun insert(account: ApplicationAccount): ApplicationAccount {
-            val inserted = account.copy(id = nextId++)
+            // ApplicationAccount 是普通类（非 data class），按字段构造带 id 的副本
+            val inserted = ApplicationAccount(
+                id = nextId++,
+                applicationId = account.applicationId,
+                accountName = account.accountName,
+                accountIdentifier = account.accountIdentifier,
+                nickname = account.nickname,
+                status = account.status,
+                keepAliveEnabled = account.keepAliveEnabled,
+                lastLoginDate = account.lastLoginDate,
+                notes = account.notes,
+                tags = account.tags,
+                createdAt = account.createdAt,
+                updatedAt = account.updatedAt
+            )
             accounts.add(inserted)
             return inserted
         }
@@ -683,6 +744,7 @@ class UseCaseIntegrationTest {
             val inserted = WarningRecord(
                 id = nextId++,
                 identifierId = record.identifierId,
+                accountId = record.accountId,
                 warningLevel = record.warningLevel,
                 warningType = record.warningType,
                 message = record.message,
@@ -828,6 +890,86 @@ class UseCaseIntegrationTest {
         }
     }
 
+    private class MockApplicationRepository : ApplicationRepository {
+        private val applications = mutableListOf<Application>()
+        private var nextId = 1L
+
+        init {
+            val now = Instant.now()
+            applications.add(
+                Application(
+                    id = nextId++,
+                    name = "示例应用",
+                    category = "工具",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+            applications.add(
+                Application(
+                    id = nextId++,
+                    name = "示例应用B",
+                    category = "通讯",
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+
+        override suspend fun insert(application: Application): Application {
+            val inserted = Application(
+                id = nextId++,
+                name = application.name,
+                type = application.type,
+                officialUrl = application.officialUrl,
+                iconUrl = application.iconUrl,
+                category = application.category,
+                isActive = application.isActive,
+                createdAt = application.createdAt,
+                updatedAt = application.updatedAt
+            )
+            applications.add(inserted)
+            return inserted
+        }
+
+        override suspend fun update(application: Application) {
+            applications.removeAll { it.id == application.id }
+            applications.add(application)
+        }
+
+        override suspend fun delete(application: Application) {
+            applications.removeAll { it.id == application.id }
+        }
+
+        override suspend fun getById(id: Long): Application? {
+            return applications.find { it.id == id }
+        }
+
+        override suspend fun getAllActive(): List<Application> {
+            return applications.filter { it.isActive }
+        }
+
+        override suspend fun getAll(): List<Application> {
+            return applications.toList()
+        }
+
+        override suspend fun getByCategory(category: String): List<Application> {
+            return applications.filter { it.category == category }
+        }
+
+        override suspend fun checkDuplicate(name: String): Boolean {
+            return applications.any { it.name == name }
+        }
+
+        override suspend fun deactivate(id: Long) {
+            applications.find { it.id == id }?.deactivate()
+        }
+
+        override suspend fun activate(id: Long) {
+            applications.find { it.id == id }?.activate()
+        }
+    }
+
     private class MockBindingHistoryRepository : BindingHistoryRepository {
         private val histories = mutableListOf<BindingHistoryRecord>()
         private var nextId = 1L
@@ -842,7 +984,9 @@ class UseCaseIntegrationTest {
                 newPurposes = record.newPurposes,
                 previousIdentifierId = record.previousIdentifierId,
                 newIdentifierId = record.newIdentifierId,
-                actionAt = record.actionAt
+                actionAt = record.actionAt,
+                actionBy = record.actionBy,
+                notes = record.notes
             )
             histories.add(inserted)
             return inserted
