@@ -3,6 +3,9 @@
 #
 # Usage:
 #   scripts/release-check.sh [--skip-gate] [--help]
+#
+# Commit audit lower bound: latest vX.Y.Z tag, or .release-baseline for the
+# initial release (see docs/reference/release-policy.md).
 
 set -euo pipefail
 
@@ -18,7 +21,8 @@ Usage: scripts/release-check.sh [--skip-gate] [--help]
 Mechanical release checks (read-only; no tags or files are created):
   - current branch is main, working tree is clean
   - latest tag (if any) matches vMAJOR.MINOR.PATCH
-  - every commit since the latest tag is an English Conventional Commit (<=72)
+  - every commit since the latest tag (or .release-baseline before the first tag)
+    is an English Conventional Commit (<=72)
   - CHANGELOG.md has a non-empty [Unreleased] section
   - scripts/gate.sh --release (unless --skip-gate)
 
@@ -85,8 +89,16 @@ else
   echo "[OK] No existing tag (first release candidate)."
 fi
 
+BASELINE_FILE="$REPO_ROOT/.release-baseline"
 if [ -n "$LAST_TAG" ]; then
   COMMIT_RANGE="${LAST_TAG}..HEAD"
+elif [ -f "$BASELINE_FILE" ]; then
+  BASELINE="$(grep -E '^[0-9a-f]{40}$' "$BASELINE_FILE" | head -n 1 || true)"
+  if [ -z "$BASELINE" ] || ! git -C "$REPO_ROOT" merge-base --is-ancestor "$BASELINE" HEAD; then
+    fail "Invalid or non-ancestor first-release baseline in .release-baseline."
+  fi
+  COMMIT_RANGE="${BASELINE}..HEAD"
+  echo "[INFO] First release: auditing commits after baseline ${BASELINE:0:7} (pre-governance history grandfathered)."
 else
   COMMIT_RANGE="HEAD"
 fi

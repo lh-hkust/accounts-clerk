@@ -1,0 +1,7 @@
+# Last pre-governance upstream commit on main, used as the lower bound for the
+# Conventional Commits audit of the initial 0.1.0 release (audits commits
+# strictly after this commit). Commits up to and including this line are
+# immutable upstream history created before AGENTS.md governance existed, and
+# are grandfathered for v0.1.0 only. Once any vX.Y.Z tag exists, the audit uses
+# the latest tag instead and this file no longer applies.
+0dcae8996552fed05f0eceee45c5197f6b6dc28f

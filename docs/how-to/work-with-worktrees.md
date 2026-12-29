@@ -24,6 +24,8 @@ git add docs/reference/logging-spec.md
 git commit -m "feat(export): require password confirmation before exporting"
 ```
 
+> worktree 不包含被 `.gitignore` 忽略的 `hermes-android/local.properties`；若未设置 `ANDROID_HOME` / `ANDROID_SDK_ROOT`，Gradle 会报 `SDK location not found`。在 shell 中导出 `ANDROID_HOME` 指向本机 Android SDK 后再运行 `preflight.sh` / `gate.sh`（不要提交 `local.properties`）。
+
 提交标题须为 English Conventional Commits，细节与正反例见 [git-workflow.md](../reference/git-workflow.md) 第 3、4 节；推送与提 PR：
 
 ```bash
