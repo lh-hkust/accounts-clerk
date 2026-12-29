@@ -1,5 +1,19 @@
 # Hermes - 架构设计文档
 
+> 术语与显示策略以 [统一语言术语表](../reference/domain-terms.md) 为权威来源；本文部分早期示例中的 `Account`/`Contact`/`Credential` 类名按该术语表对应为 `ApplicationAccount`/`IdentifierBinding`/`IdentityIdentifier`。
+
+---
+
+## 〇、方法论约束（长期有效）
+
+| 方法论 | 约束 |
+|--------|------|
+| **DDD** | 围绕领域模型设计代码；核心聚合根是 `ApplicationAccount`，不变量：**同一应用内账户标识必须唯一**、**同一账户同一身份标识不能重复绑定**。聚合根操作必须通过 Repository，禁止直接操作数据库。 |
+| **TDD** | 所有业务逻辑必须有对应的单元测试；输出实现代码前先输出测试用例，遵循红-绿-重构循环。详见 [TDD 工作流程](../how-to/tdd-workflow.md)。 |
+| **OpenSpec** | 所有需求变更必须通过 `openspec/changes/*/specs/*/spec.md` 规格文件驱动，禁止未更新规格直接修改代码。 |
+
+补充约束：不要生成敏捷相关文档；审视实现必须对照需求规格、原型与领域术语表验证一致性。
+
 ---
 
 ## 一、架构概述
@@ -21,7 +35,7 @@
 | **接口层** | 用户界面展示、API 接口 | 依赖应用层 |
 | **应用层** | 用例编排、业务流程协调 | 依赖领域层 |
 | **领域层** | 核心业务逻辑、领域模型 | 无外部依赖 |
-| **基础设施层** | 数据持久化、外部服务集成 | 被领域层依赖 |
+| **基础设施层** | 数据持久化、外部服务集成 | 实现领域层定义的端口，依赖领域层（依赖倒置） |
 
 ---
 
@@ -84,24 +98,27 @@ flowchart TD
 ## 三、模块结构
 
 ```
-hermes/
-├── interface/              # 接口层
-│   ├── ui/                 # Compose组件、Activity
-│   ├── viewmodel/          # ViewModel（适配器）
-│   └── navigation/         # 导航管理
-├── application/            # 应用层
-│   └── usecase/            # Use Cases（用例编排）
-├── domain/                 # 领域层（核心）
-│   ├── entity/             # 聚合根：Account, Contact
-│   ├── valueobject/        # 值对象：ContactType, AccountStatus
-│   ├── repository/         # 仓储端口（接口）
-│   ├── service/            # 领域服务：ImpactAnalysisService
-│   └── event/              # 领域事件定义
-└── infrastructure/         # 基础设施层
-    ├── persistence/        # Room DAO、Repository实现
-    ├── security/           # 密钥管理、加密服务
-    └── file/               # 文件导入导出
+hermes-android/                     # Gradle 多模块工程，依赖方向单向向内
+├── app/                            # 应用壳：MainActivity、HermesApplication、DI 装配
+├── presentation/                   # 接口层 + 应用层（UI、ViewModel、UseCase、WorkManager）
+│   ├── ui/                         # Compose 组件、页面、导航、主题
+│   ├── viewmodel/                  # UI 状态与用户操作收敛
+│   ├── usecase/                    # 用例编排（按 account/binding/identifier/export/... 分包）
+│   └── workmanager/                # 定时任务（停用检查等）
+├── domain/                         # 领域层（核心，无 Android/持久化框架依赖）
+│   ├── model/                      # 聚合根与实体：ApplicationAccount、IdentityIdentifier、WarningRecord...
+│   ├── valueobject/                # 值对象：IdentifierType、AccountStatus、BindingPurpose...
+│   ├── repository/                 # 仓储端口（接口）
+│   └── service/                    # 领域服务：ImpactAnalysisService、CryptoExportService...
+└── data/                           # 基础设施层
+    ├── dao/ + entity/ + db/        # Room DAO、实体、SQLCipher 数据库与迁移
+    ├── repository/                 # 仓储端口实现
+    ├── security/                   # 密钥管理与加密服务实现
+    ├── preferences/                # DataStore 偏好设置
+    └── preset/                     # 预置应用清单
 ```
+
+依赖方向：`app → presentation → domain ← data`（`domain` 不依赖 `presentation` 或 `data`；`data` 通过实现 `domain` 的仓储/服务端口接入）。
 
 ---
 
@@ -121,21 +138,21 @@ hermes/
 |------|------|------|
 | **Use Cases** | 业务流程编排 | 协调领域对象和仓储操作 |
 
-**核心Use Cases**：
-- `CreateAccountUseCase` - 创建账户
-- `BindContactUseCase` - 绑定联系方式
-- `ScheduleDeactivationUseCase` - 设置停用计划
-- `GetWarningListUseCase` - 获取预警列表
+**核心 Use Cases**（以代码为准，位于 `presentation/src/main/java/com/hermes/presentation/usecase/`）：
+- `AddAccountUseCase` / `UpdateAccountUseCase` / `DeleteAccountUseCase` - 账户增删改
+- `BindIdentifierUseCase` / `SwitchBindingIdentifierUseCase` - 标识绑定与批量更换
+- `ScheduleDeactivationUseCase` / `CancelDeactivationUseCase` - 停用计划
+- `GetWarningListUseCase` / `HandleWarningUseCase` - 预警查询与处理
 
 ### 4.3 领域层（Domain Layer）
 
 | 组件 | 职责 | 说明 |
 |------|------|------|
-| **聚合根** | 业务实体与行为 | Account、Contact、Application、WarningRecord |
-| **值对象** | 不可变数据 | ContactType、AccountStatus、ContactPurpose、WarningLevel |
-| **仓储端口** | 数据访问接口 | AccountRepository、ContactRepository |
+| **聚合根** | 业务实体与行为 | IdentityIdentifier、ApplicationAccount、Application、WarningRecord |
+| **值对象** | 不可变数据 | IdentifierType、IdentifierStatus、AccountStatus、BindingPurpose、WarningLevel |
+| **仓储端口** | 数据访问接口 | IdentityIdentifierRepository、ApplicationAccountRepository |
 | **领域服务** | 跨聚合业务逻辑 | ImpactAnalysisService、WarningService |
-| **领域事件** | 业务事件通知 | AccountCreated、ContactBound、WarningTriggered |
+| **领域事件** | 业务事件通知 | IdentifierCreated、IdentifierBound、WarningTriggered |
 
 ### 4.4 基础设施层（Infrastructure Layer）
 
@@ -151,12 +168,12 @@ hermes/
 
 OpenSpec 规格定义的需求如何映射到架构各层：
 
-| OpenSpec 需求 | 接口层 | 应用层 | 领域层 | 基础设施层 |
+| OpenSpec 需求 | 接口层（`presentation`） | 应用层（`presentation/usecase`） | 领域层（`domain`） | 基础设施层（`data`） |
 |--------------|--------|--------|--------|------------|
-| 账号创建 | `AccountCreateScreen` | `CreateAccountUseCase` | `Account`实体 | `AccountRepository`实现 |
-| 绑定联系方式 | `AccountDetailScreen` | `BindContactUseCase` | `ContactBinding`实体 | `ContactBindingRepository`实现 |
-| 联系方式过期预警 | `WarningListScreen` | `GetWarningListUseCase` | `WarningRecord`实体、`WarningService` | `WarningRepository`实现 |
-| 设置停用计划 | `ContactDetailScreen` | `ScheduleDeactivationUseCase` | `Contact.scheduleDeactivation()` | `ContactRepository`实现 |
+| 账号创建 | `AddAccountScreen` | `AddAccountUseCase` | `ApplicationAccount` 聚合 | `ApplicationAccountRepositoryImpl` |
+| 绑定身份标识 | `BindingSelectionDialog` | `BindIdentifierUseCase` | `IdentifierBinding`、`BindingService` | `IdentifierBindingRepositoryImpl` |
+| 停用预警 | `WarningListScreen` | `GetWarningListUseCase` | `WarningRecord`、`WarningService` | `WarningRecordRepositoryImpl` |
+| 设置停用计划 | `ScheduleDeactivationScreen` | `ScheduleDeactivationUseCase` | `IdentityIdentifier.scheduleDeactivation()` | `IdentifierDeactivationRepositoryImpl` |
 
 ---
 
@@ -249,15 +266,17 @@ flowchart TD
 
 ## 八、技术选型
 
-| 分类 | 技术 | 版本 | 理由 |
-|------|------|------|------|
-| **语言** | Kotlin | 1.9+ | 现代JVM语言 |
-| **UI** | Jetpack Compose | 1.6+ | 声明式UI |
-| **数据库** | SQLite + SQLCipher | 4.5+ | 数据库级加密 |
-| **ORM** | Room | 2.6+ | SQLite封装 |
-| **DI** | Hilt | 2.5+ | 依赖注入 |
-| **导航** | Jetpack Navigation | 2.7+ | 标准化导航 |
-| **密钥存储** | Android Keystore | - | 硬件级安全 |
+| 分类 | 技术 | 理由 |
+|------|------|------|
+| **语言** | Kotlin | 现代 JVM 语言 |
+| **UI** | Jetpack Compose + Material 3 | 声明式 UI |
+| **数据库** | Room + SQLCipher | 数据库文件级加密 |
+| **DI** | Hilt | 依赖注入 |
+| **导航** | Navigation Compose | 标准化导航 |
+| **后台任务** | WorkManager | 停用计划检查 |
+| **密钥存储** | Android Keystore | 硬件级密钥保护 |
+
+具体版本号以 [`hermes-android/gradle/libs.versions.toml`](../../hermes-android/gradle/libs.versions.toml) 为唯一权威来源；引入与升级规则见 [dependency-governance.md](../reference/dependency-governance.md)。
 
 ---
 

@@ -1,8 +1,10 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Local build script for Hermes Android
-# Supports: Windows/Linux/macOS, arm64/x86, debug/release, skip signing
+# Supports: Windows/Linux/macOS, both ABIs (arm64-v8a + x86), debug/release, skip signing
+# Note: hermes-android/app/build.gradle.kts hardcodes splits.abi.include("arm64-v8a", "x86")
+# and does not read -PabiOverride, so single-ABI builds are not available here.
 
-set -e
+set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$SCRIPT_DIR")/hermes-android"
@@ -18,15 +20,18 @@ usage() {
     echo "Usage: $0 [options]"
     echo "Options:"
     echo "  -t, --type <debug|release>  Build type (default: release)"
-    echo "  -a, --abi <arm64|x86|both>  Target ABI (default: both)"
-    echo "  -s, --skip-signing         Skip signing, use debug signature"
-    echo "  -c, --clean                Clean before build"
-    echo "  -h, --help                 Show this help"
+    echo "  -a, --abi <both>            Target ABI (only 'both' is supported; default: both)"
+    echo "  -s, --skip-signing          Skip signing, use debug signature"
+    echo "  -c, --clean                 Clean before build"
+    echo "  -h, --help                  Show this help"
     echo ""
     echo "Examples:"
-    echo "  $0 -t debug -a arm64          # Build debug APK for arm64"
+    echo "  $0 -t debug                   # Build debug APKs for arm64-v8a and x86"
     echo "  $0 -t release -s              # Build release APKs with debug signing"
     echo "  $0 --clean --type release     # Clean and build release APKs"
+    echo ""
+    echo "Single-ABI selection requires changing splits.abi in app/build.gradle.kts;"
+    echo "this script intentionally rejects -PabiOverride because it is not consumed."
 }
 
 while [[ $# -gt 0 ]]; do
@@ -65,9 +70,15 @@ if [[ "$BUILD_TYPE" != "debug" && "$BUILD_TYPE" != "release" ]]; then
     exit 1
 fi
 
-# Validate ABI
-if [[ "$ABI" != "arm64" && "$ABI" != "x86" && "$ABI" != "both" ]]; then
-    echo "Error: Invalid ABI '$ABI'. Must be 'arm64', 'x86', or 'both'."
+# Validate ABI (single-ABI selection is not implemented in app/build.gradle.kts)
+if [[ "$ABI" != "both" ]]; then
+    if [[ "$ABI" == "arm64" || "$ABI" == "x86" ]]; then
+        echo "Error: Single-ABI build '$ABI' is not supported."
+        echo "hermes-android/app/build.gradle.kts sets splits.abi.include(\"arm64-v8a\", \"x86\")"
+        echo "and does not consume -PabiOverride; use '-a both' or update app/build.gradle.kts."
+    else
+        echo "Error: Invalid ABI '$ABI'. Only 'both' is supported."
+    fi
     exit 1
 fi
 
@@ -102,18 +113,14 @@ if [[ "$CLEAN" == true ]]; then
     ./gradlew clean --no-daemon
 fi
 
-# Build command
-BUILD_CMD="assemble${BUILD_TYPE^}"
+# Build command (splits.abi generates separate arm64-v8a and x86 APKs)
+case "$BUILD_TYPE" in
+    debug)   BUILD_CMD="assembleDebug" ;;
+    release) BUILD_CMD="assembleRelease" ;;
+esac
 
 echo "Building..."
-if [[ "$ABI" == "both" ]]; then
-    # Build both ABIs (splits.abi will generate separate APKs)
-    ./gradlew --no-daemon --no-configuration-cache :app:$BUILD_CMD
-else
-    # Build single ABI by modifying splits config temporarily
-    # Note: For single ABI, we can use -PabiOverride=$ABI
-    ./gradlew --no-daemon --no-configuration-cache :app:$BUILD_CMD -PabiOverride=$ABI
-fi
+./gradlew --no-daemon --no-configuration-cache :app:$BUILD_CMD
 
 # List output APKs
 OUTPUT_DIR="app/build/outputs/apk/$BUILD_TYPE"

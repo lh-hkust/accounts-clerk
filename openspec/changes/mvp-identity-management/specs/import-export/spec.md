@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-> 本规格定义数据导入导出的用户交互流程和界面设计。技术方案详见 [导出文件格式规范](../../../docs/2_design/export-file-format.md) 和 [数据安全技术方案](../../../docs/2_design/data-security.md)。
+> 本规格定义数据导入导出的用户交互流程和界面设计。技术方案详见 [导出文件格式规范](../../../../../docs/reference/export-file-format.md) 和 [数据安全技术方案](../../../../../docs/explanation/data-security.md)。
 
 ### Requirement: User can choose export mode
 

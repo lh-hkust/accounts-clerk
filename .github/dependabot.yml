@@ -13,8 +13,10 @@ updates:
       day: "monday"
       time: "09:00"
     open-pull-requests-limit: 5
+    # Keep English Conventional Commits (deps / ci), matching scripts/gate.sh.
     commit-message:
       prefix: "deps"
+      prefix-development: "deps"
       include: "scope"
     labels:
       - "dependencies"

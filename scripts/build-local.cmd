@@ -1,6 +1,8 @@
 @echo off
 REM Local build script for Hermes Android (Windows)
-REM Supports: arm64/x86, debug/release, skip signing
+REM Supports: both ABIs (arm64-v8a + x86), debug/release, skip signing
+REM Note: app/build.gradle.kts hardcodes splits.abi.include("arm64-v8a", "x86")
+REM and does not consume -PabiOverride; single-ABI selection is rejected.
 
 setlocal EnableDelayedExpansion
 
@@ -27,21 +29,28 @@ if "%~1"=="--clean" (set CLEAN=true& shift & goto :parse_args)
 if "%~1"=="-h" goto :show_help
 if "%~1"=="--help" goto :show_help
 echo Unknown option: %~1
-goto :show_help
+goto :show_help_error
 
 :show_help
 echo Usage: %~nx0 [options]
 echo Options:
 echo   -t, --type [debug|release]  Build type (default: release)
-echo   -a, --abi [arm64|x86|both]  Target ABI (default: both)
+echo   -a, --abi [both]            Target ABI (only 'both' is supported; default: both)
 echo   -s, --skip-signing         Skip signing, use debug signature
 echo   -c, --clean                Clean before build
 echo   -h, --help                 Show this help
 echo.
 echo Examples:
-echo   %~nx0 -t debug -a arm64          # Build debug APK for arm64
+echo   %~nx0 -t debug                   # Build debug APKs for arm64-v8a and x86
 echo   %~nx0 -t release -s              # Build release APKs with debug signing
 echo   %~nx0 --clean --type release     # Clean and build release APKs
+echo.
+echo Single-ABI selection requires changing splits.abi in app/build.gradle.kts;
+echo this script intentionally does not pass -PabiOverride.
+exit /b 0
+
+:show_help_error
+echo Usage: %~nx0 [options] (use --help for details)
 exit /b 1
 
 :check_args
@@ -51,9 +60,19 @@ if not "%BUILD_TYPE%"=="debug" if not "%BUILD_TYPE%"=="release" (
     exit /b 1
 )
 
-REM Validate ABI
-if not "%ABI%"=="arm64" if not "%ABI%"=="x86" if not "%ABI%"=="both" (
-    echo Error: Invalid ABI '%ABI%'. Must be 'arm64', 'x86', or 'both'.
+REM Validate ABI (single-ABI selection is not implemented in app/build.gradle.kts)
+if not "%ABI%"=="both" (
+    if "%ABI%"=="arm64" (
+        echo Error: Single-ABI build 'arm64' is not supported.
+        echo hermes-android/app/build.gradle.kts sets splits.abi.include("arm64-v8a", "x86")
+        echo and does not consume -PabiOverride; use "-a both" or update app/build.gradle.kts.
+    ) else if "%ABI%"=="x86" (
+        echo Error: Single-ABI build 'x86' is not supported.
+        echo hermes-android/app/build.gradle.kts sets splits.abi.include("arm64-v8a", "x86")
+        echo and does not consume -PabiOverride; use "-a both" or update app/build.gradle.kts.
+    ) else (
+        echo Error: Invalid ABI '%ABI%'. Only 'both' is supported.
+    )
     exit /b 1
 )
 

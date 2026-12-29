@@ -175,7 +175,7 @@ class WarningServiceTest {
 
     @Test
     fun `获取快速处理预警应返回最多3条`() {
-        mockService.triggerWarning(1L, WarningType.DEACTIVATION_PLAN, createFinancialAccount()) // HIGH
+        mockService.triggerWarning(1L, WarningType.DEACTIVATION_PLAN, listOf(createFinancialAccount())) // HIGH
         mockService.triggerWarning(2L, WarningType.DEACTIVATION_PLAN, createTestAccounts(3)) // MEDIUM
         mockService.triggerWarning(3L, WarningType.DEACTIVATION_PLAN, createTestAccounts(1)) // LOW
         mockService.triggerWarning(4L, WarningType.DEACTIVATION_PLAN, createTestAccounts(2)) // MEDIUM
@@ -188,7 +188,7 @@ class WarningServiceTest {
     @Test
     fun `快速处理预警应按级别排序（HIGH优先）`() {
         mockService.triggerWarning(1L, WarningType.DEACTIVATION_PLAN, createTestAccounts(1)) // LOW
-        mockService.triggerWarning(2L, WarningType.DEACTIVATION_PLAN, createFinancialAccount()) // HIGH
+        mockService.triggerWarning(2L, WarningType.DEACTIVATION_PLAN, listOf(createFinancialAccount())) // HIGH
         mockService.triggerWarning(3L, WarningType.DEACTIVATION_PLAN, createTestAccounts(3)) // MEDIUM
 
         val quickWarnings = mockService.getQuickHandleWarnings()
@@ -198,7 +198,7 @@ class WarningServiceTest {
 
     @Test
     fun `快速处理预警不应包含已处理的`() {
-        val warning1 = mockService.triggerWarning(1L, WarningType.DEACTIVATION_PLAN, createFinancialAccount())
+        val warning1 = mockService.triggerWarning(1L, WarningType.DEACTIVATION_PLAN, listOf(createFinancialAccount()))
         mockService.triggerWarning(2L, WarningType.DEACTIVATION_PLAN, createTestAccounts(3))
         mockService.triggerWarning(3L, WarningType.DEACTIVATION_PLAN, createTestAccounts(1))
 
@@ -256,6 +256,7 @@ class WarningServiceTest {
             val warning = WarningRecord(
                 id = nextId++,
                 identifierId = identifierId,
+                accountId = null,
                 warningLevel = level,
                 warningType = warningType,
                 message = "标识即将停用，关联${accountCount}个账号",
@@ -297,7 +298,7 @@ class WarningServiceTest {
             }
             // 按级别和时间排序
             return filtered.sortedWith(
-                compareByDescending<WarningRecord> { it.warningLevel }
+                compareBy<WarningRecord> { it.warningLevel }
                     .thenBy { it.triggeredAt }
             )
         }
@@ -327,7 +328,7 @@ class WarningServiceTest {
             return warnings
                 .filter { !it.isHandled }
                 .sortedWith(
-                    compareByDescending<WarningRecord> { it.warningLevel }
+                    compareBy<WarningRecord> { it.warningLevel }
                         .thenBy { it.triggeredAt }
                 )
                 .take(3)

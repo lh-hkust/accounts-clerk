@@ -142,7 +142,7 @@
 ## 四、国际化考虑
 
 - 所有UI用语预留英文翻译
-- 中英文用语对照见 [UI词汇表](ui-glossary.md)
+- 中英文用语对照见 [UI词汇表](../reference/ui-glossary.md)
 - 英文用语参考NIST标准术语和业界惯例
 - 英文优先使用简洁表达（如"Channel"而非"Verification Channel"在导航栏）
 
@@ -150,9 +150,9 @@
 
 ## 五、相关文档
 
-- [UI词汇表](ui-glossary.md) - 完整的UI用语映射表
-- [领域术语表](domain-terms.md) - 领域术语定义
-- [UI设计文档](../2_design/ui-design.md) - 界面设计规范
+- [UI词汇表](../reference/ui-glossary.md) - 完整的UI用语映射表
+- [领域术语表](../reference/domain-terms.md) - 领域术语定义
+- [UI设计文档](ui-design.md) - 界面设计规范
 
 ***
 

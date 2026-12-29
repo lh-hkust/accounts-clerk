@@ -111,7 +111,7 @@
 │         │   开始使用       │         │
 │         └─────────────────┘         │
 │                                     │
-│     已有账户？立即登录               │
+│     本地优先，数据仅存于本机          │
 │                                     │
 └─────────────────────────────────────┘
 ```
@@ -277,7 +277,7 @@
 
 ## 五、交互逻辑
 
-> 本节定义核心交互流程。详细的卡片手势交互请参阅 **[卡片交互规范](card-interaction-spec.md)**。
+> 本节定义核心交互流程。详细的卡片手势交互请参阅 **[卡片交互规格](../../openspec/changes/mvp-identity-management/specs/card-interaction/spec.md)**。
 
 ### 5.1 应用启动验证流程
 
@@ -324,12 +324,14 @@
 ```
 用户查看提醒列表
     → 用户点击提醒卡片
-    → 进入影响范围页
+    → 进入影响范围页（即标识详情页，不设独立预警详情页）
     → 显示受影响账号
     → 用户点击"标记已处理"
     → 标记提醒为已处理
     → 返回提醒列表
 ```
+
+> 已定稿结论：预警详情与标识详情合并为「影响范围」页，避免规格与原型出现两套详情页。
 
 ### 5.5 搜索流程
 
@@ -365,15 +367,56 @@
 
 ### 5.7 数据导出流程
 
-详见 **[导入导出设计规格](import-export-spec.md)**。
+```
+用户点击"导出JSON"
+    → 安全警告对话框（明文无加密保护）
+    → 可切换「使用安全导出」，或勾选"我已了解风险"后继续导出 .json
+    → SAF 选择保存位置（默认 hermes_export_YYYYMMDD.json）
+    → 进度对话框 → 完成提示（含文件路径与妥善保管提醒）
+
+用户点击"安全导出"
+    → 密码设置对话框（可选密码，至少6字符，需二次确认）
+    → 不设密码时显示风险警告并要求勾选"我已了解风险"
+    → SAF 选择保存位置（默认 hermes_export_YYYYMMDD.hexport）
+    → 进度对话框 → 完成提示
+```
+
+详见 **[导入导出交互规格](../../openspec/changes/mvp-identity-management/specs/import-export/spec.md)**；加密与密钥派生见 [数据安全技术方案](data-security.md)，文件格式见 [导出文件格式规范](../reference/export-file-format.md)。
 
 ### 5.8 数据导入流程
 
-详见 **[导入导出设计规格](import-export-spec.md)**。
+```
+用户点击"导入数据"
+    → SAF 选择文件（.hexport / .json）
+    → 加密文件按文件头 KDF 模式处理：密码模式弹密码框，无密码模式自动解密
+    → 解析成功显示导入预览（渠道/账号/绑定摘要 + 冲突检测）
+    → 选择导入模式（合并 / 覆盖 / 跳过重复，默认合并）
+    → 进度对话框 → 结果摘要（新增 X 条、更新 Y 条、跳过 Z 条）
+```
+
+详见 **[导入导出交互规格](../../openspec/changes/mvp-identity-management/specs/import-export/spec.md)**。
 
 ### 5.9 卡片手势交互
 
-详见 **[卡片交互规范](card-interaction-spec.md)**。
+手势层级与视觉反馈详见 **[卡片交互规格](../../openspec/changes/mvp-identity-management/specs/card-interaction/spec.md)** 与 [卡片手势设计规范](card-gesture-design.md)。
+
+已定稿的长按菜单（按状态动态显示可用项，不可用项不显示而非禁用）：
+
+| 卡片 | 长按菜单 | 右滑（高频） | 左滑（次要） |
+|------|----------|--------------|--------------|
+| 验证渠道 | 编辑渠道 / 设置到期提醒（ACTIVE）/ 修改或取消到期提醒（PENDING）/ 标记已失效（ACTIVE、PENDING）/ 删除渠道（有绑定则阻止） | 设置到期提醒 | 标记已处理（仅预警状态） |
+| 账号 | 编辑账号 / 更换验证渠道 / 变更账号状态 / 删除账号 | 编辑 | 删除（带确认防呆） |
+| 预警 | 标记已处理 / 设置到期提醒（若未设置）/ 查看影响账号 | 标记已处理 | 无操作 |
+
+**删除防呆**：渠道存在绑定账号时阻止删除，提示「此渠道绑定了 X 个账号，无法删除」并列出可跳转的绑定账号；账号删除需弹窗确认「此操作不可撤销」，有绑定时阻止删除。
+
+### 5.10 编辑、状态与渠道更换交互结论
+
+- **编辑账号**：入口为账号详情页「编辑账号」、长按菜单或右滑「编辑」。应用不可编辑；账号 ID/用户名可编辑但需校验同应用内唯一；昵称可编辑；状态需符合状态机；绑定渠道可增删且至少保留一个。
+- **编辑验证渠道**：类型与值创建后不可编辑（唯一性约束核心字段），仅备注可编辑；需更换时应删除旧渠道并添加新渠道。
+- **变更账号状态**：弹窗选择新状态，任意状态可切换（当前状态不可选），如「已丢失 → 正常使用」支持找回场景。
+- **更换验证渠道**：显示当前渠道与用途 → 选择新渠道 → 默认保留原用途、无需重新选择 → 可选「修改用途」→ 确认更换。
+- **空状态与导航**：各列表页空数据时显示引导文案与操作入口；点击当前页导航项应刷新或滚动到顶部；单机版不提供登录/退出登录功能。
 
 ***
 
@@ -399,8 +442,8 @@
 ## 七、UI界面用语规范
 
 > 本节引用独立的UI用语规范文档，详见以下文件：
-> - **[UI用语规范](../0_meta/ui-terminology-guide.md)** - 用语设计原则和核心决策依据
-> - **[UI词汇表](../0_meta/ui-glossary.md)** - 完整的UI用语映射表
+> - **[UI用语规范](ui-terminology-guide.md)** - 用语设计原则和核心决策依据
+> - **[UI词汇表](../reference/ui-glossary.md)** - 完整的UI用语映射表
 
 ### 7.1 用语设计原则概要
 
@@ -423,22 +466,22 @@
 | LOST | 已丢失 | 灰色 (#6b7280) | 💔 |
 | ARCHIVED | 已归档 | 灰色 (#6b7280) | 📁 |
 
-> 详细用语对照表和决策依据请查阅 [UI词汇表](../0_meta/ui-glossary.md) 和 [UI用语规范](../0_meta/ui-terminology-guide.md)
+> 详细用语对照表和决策依据请查阅 [UI词汇表](../reference/ui-glossary.md) 和 [UI用语规范](ui-terminology-guide.md)
 
 ***
 
 ## 相关文档
 
-- [领域术语表](../0_meta/domain-terms.md) - 领域术语定义
-- [UI用语规范](../0_meta/ui-terminology-guide.md) - 用语设计原则和决策依据
-- [UI词汇表](../0_meta/ui-glossary.md) - 完整的UI用语映射表
+- [领域术语表](../reference/domain-terms.md) - 领域术语定义
+- [UI用语规范](ui-terminology-guide.md) - 用语设计原则和决策依据
+- [UI词汇表](../reference/ui-glossary.md) - 完整的UI用语映射表
 - [卡片手势设计规范](card-gesture-design.md) - 卡片手势交互视觉设计
 - [数据安全技术方案](data-security.md) - 加密方案和访问控制
-- [导出文件格式规范](export-file-format.md) - 文件格式定义
+- [导出文件格式规范](../reference/export-file-format.md) - 文件格式定义
 
 **需求规格文档**（位于openspec目录）：
-- [导入导出交互规格](../openspec/changes/mvp-identity-management/specs/import-export/spec.md)
-- [卡片交互规格](../openspec/changes/mvp-identity-management/specs/card-interaction/spec.md)
+- [导入导出交互规格](../../openspec/changes/mvp-identity-management/specs/import-export/spec.md)
+- [卡片交互规格](../../openspec/changes/mvp-identity-management/specs/card-interaction/spec.md)
 
 ***
 

@@ -18,11 +18,11 @@ android {
         minSdk = 30
         targetSdk = 36
 
-        // versionCode从环境变量读取，默认为1（必须是整数）
+        // versionCode从环境变量读取（CI由tag推导并单调递增），本地默认1（必须是正整数）
         versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
 
-        // versionName从环境变量读取，若未设置则默认为0.1.1
-        versionName = System.getenv("VERSION_NAME") ?: "0.1.1"
+        // versionName仅由发布tag通过VERSION_NAME注入；本地默认为非发布占位，禁止直接发布
+        versionName = System.getenv("VERSION_NAME") ?: "0.0.0-dev"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -102,8 +102,9 @@ android {
 
 // 打印版本名的Task（供CI获取版本号）
 tasks.register("printVersionName") {
+    val version = android.defaultConfig.versionName
     doLast {
-        println(project.android.defaultConfig.versionName)
+        println(version)
     }
 }
 

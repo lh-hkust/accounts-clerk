@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-> 本规格定义卡片组件的手势交互行为。手势视觉反馈设计详见 [卡片手势设计规范](../../../docs/2_design/card-gesture-design.md)。
+> 本规格定义卡片组件的手势交互行为。手势视觉反馈设计详见 [卡片手势设计规范](../../../../../docs/explanation/card-gesture-design.md)。
 
 ### Requirement: User can interact with identifier card via gestures
 

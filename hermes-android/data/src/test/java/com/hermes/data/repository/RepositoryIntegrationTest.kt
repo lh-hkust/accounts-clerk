@@ -321,7 +321,8 @@ class RepositoryIntegrationTest {
 
         mockWarningRepository.deleteByIdentifierId(1L)
 
-        val all = mockWarningRepository.getAll()
+        assertTrue(mockWarningRepository.getByIdentifierId(1L).isEmpty())
+        val all = mockWarningRepository.getUnhandled() + mockWarningRepository.getHandled()
         assertEquals(1, all.size)
         assertEquals(2L, all[0].identifierId)
     }
@@ -433,6 +434,7 @@ class RepositoryIntegrationTest {
         return WarningRecord(
             id = id,
             identifierId = identifierId,
+            accountId = null,
             warningLevel = WarningLevel.MEDIUM,
             warningType = WarningType.DEACTIVATION_PLAN,
             message = "测试预警",
@@ -478,7 +480,17 @@ class RepositoryIntegrationTest {
         private var nextId = 1L
 
         override suspend fun insert(identifier: IdentityIdentifier): IdentityIdentifier {
-            val inserted = identifier.copy(id = nextId++)
+            val inserted = IdentityIdentifier(
+                id = nextId++,
+                type = identifier.type,
+                value = identifier.value,
+                status = identifier.status,
+                plannedDeactTime = identifier.plannedDeactTime,
+                deactReason = identifier.deactReason,
+                remark = identifier.remark,
+                createdAt = identifier.createdAt,
+                updatedAt = identifier.updatedAt
+            )
             identifiers.add(inserted)
             return inserted
         }
@@ -530,7 +542,20 @@ class RepositoryIntegrationTest {
         private var nextId = 1L
 
         override suspend fun insert(account: ApplicationAccount): ApplicationAccount {
-            val inserted = account.copy(id = nextId++)
+            val inserted = ApplicationAccount(
+                id = nextId++,
+                applicationId = account.applicationId,
+                accountName = account.accountName,
+                accountIdentifier = account.accountIdentifier,
+                nickname = account.nickname,
+                status = account.status,
+                keepAliveEnabled = account.keepAliveEnabled,
+                lastLoginDate = account.lastLoginDate,
+                notes = account.notes,
+                tags = account.tags,
+                createdAt = account.createdAt,
+                updatedAt = account.updatedAt
+            )
             accounts.add(inserted)
             return inserted
         }
@@ -676,6 +701,7 @@ class RepositoryIntegrationTest {
             val inserted = WarningRecord(
                 id = nextId++,
                 identifierId = warning.identifierId,
+                accountId = null,
                 warningLevel = warning.warningLevel,
                 warningType = warning.warningType,
                 message = warning.message,

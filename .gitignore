@@ -32,3 +32,14 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Worktrees and local Kotlin/IDE/agent tool artifacts
+.worktrees/
+**/bin/
+.kotlin/
+*.hexport
+scripts/*.local.sh
+.claude/
+.codegraph/
+.workbuddy/
+**/gradle/gradle-daemon-jvm.properties

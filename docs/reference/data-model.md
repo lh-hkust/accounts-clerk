@@ -194,7 +194,7 @@ CREATE TABLE account_relation (
 ```sql
 CREATE TABLE warning_record (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    credential_id INTEGER,               -- 关联凭证（凭证预警）
+    identifier_id INTEGER,               -- 关联身份标识（标识预警）
     account_id INTEGER,                  -- 关联账户（账户预警）
     warning_type TEXT NOT NULL,          -- 预警类型
     warning_level TEXT NOT NULL,         -- HIGH / MEDIUM / LOW
@@ -204,11 +204,11 @@ CREATE TABLE warning_record (
     is_handled INTEGER NOT NULL DEFAULT 0, -- 是否已处理
     handled_at TEXT,                     -- 处理时间
     
-    FOREIGN KEY (credential_id) REFERENCES credential_identifier(id),
+    FOREIGN KEY (identifier_id) REFERENCES identity_identifier(id),
     FOREIGN KEY (account_id) REFERENCES application_account(id)
 );
 
-CREATE INDEX idx_warning_credential ON warning_record(credential_id);
+CREATE INDEX idx_warning_identifier ON warning_record(identifier_id);
 CREATE INDEX idx_warning_account ON warning_record(account_id);
 CREATE INDEX idx_warning_unread ON warning_record(is_read);
 ```
@@ -347,16 +347,16 @@ CREATE TABLE import_record (
 │                          实体关系图                                    │
 ├─────────────────────────────────────────────────────────────────────────┤
 │                                                                       │
-│  credential_identifier                                                │
+│  identity_identifier                                                │
 │  ┌──────────────────────────────────────┐                            │
 │  │  id, type, value(明文), status      │                            │
 │  │  planned_deact_time, deact_reason    │                            │
 │  └────────────────┬─────────────────────┘                            │
 │                   │ 1:N                                              │
 │                   ▼                                                  │
-│  credential_deactivation                                              │
+│  identifier_deactivation                                              │
 │  ┌──────────────────────────────────────┐                            │
-│  │  credential_id, deact_type, status   │                            │
+│  │  identifier_id, deact_type, status   │                            │
 │  │  scheduled_time, actual_time         │                            │
 │  └──────────────────────────────────────┘                            │
 │                                                                       │
@@ -374,24 +374,24 @@ CREATE TABLE import_record (
 │                   │ 1:N                                              │
 │         ┌─────────┼─────────┐                                         │
 │         ▼         ▼         ▼                                         │
-│  credential_binding   account_extension   account_relation            │
+│  identifier_binding   account_extension   account_relation            │
 │  ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐         │
 │  │ account_id      │ │ account_id      │ │ account_id_1    │         │
-│  │ credential_id   │ │ key, value      │ │ account_id_2    │         │
+│  │ identifier_id   │ │ key, value      │ │ account_id_2    │         │
 │  │ purposes        │ │ label, type     │ │ relation_type   │         │
 │  └─────────────────┘ └─────────────────┘ └─────────────────┘         │
 │         │                                                            │
 │         │ N:1                                                        │
 │         ▼                                                            │
-│  credential_binding_history                                           │
+│  identifier_binding_history                                           │
 │  ┌──────────────────────────────────────┐                            │
-│  │  account_id, credential_id, action   │                            │
+│  │  account_id, identifier_id, action   │                            │
 │  │  previous_purposes, new_purposes     │                            │
 │  └──────────────────────────────────────┘                            │
 │                                                                       │
 │  warning_record                                                       │
 │  ┌──────────────────────────────────────┐                            │
-│  │  credential_id, account_id           │                            │
+│  │  identifier_id, account_id           │                            │
 │  │  warning_type, warning_level, message│                            │
 │  │  is_read, is_handled                 │                            │
 │  └──────────────────────────────────────┘                            │
@@ -408,73 +408,7 @@ CREATE TABLE import_record (
 
 ## 四、数据导入导出格式
 
-### 4.1 JSON导出格式
-
-```json
-{
-  "version": "1.0",
-  "exportType": "FULL",
-  "exportedAt": "2026-05-08T15:30:00Z",
-  "appVersion": "1.0.0",
-  
-  "credentials": [
-    {
-      "id": 1,
-      "type": "PHONE",
-      "value": "13812345678",
-      "status": "ACTIVE",
-      "plannedDeactTime": null,
-      "createdAt": "2026-01-01T10:00:00Z"
-    }
-  ],
-  
-  "applications": [
-    {
-      "id": 1,
-      "name": "微博",
-      "type": "MOBILE_APP",
-      "category": "社交"
-    }
-  ],
-  
-  "accounts": [
-    {
-      "id": 1,
-      "applicationId": 1,
-      "accountName": "张三",
-      "status": "ACTIVE",
-      "bindings": [
-        {
-          "credentialId": 1,
-          "purposes": ["LOGIN", "VERIFICATION"],
-          "isPrimary": true
-        }
-      ],
-      "extensions": [
-        {
-          "key": "register_date",
-          "value": "2020-01-15",
-          "label": "注册日期",
-          "fieldType": "DATE"
-        }
-      ]
-    }
-  ],
-  
-  "deactivations": [],
-  "warnings": []
-}
-```
-
-### 4.2 CSV导出格式
-
-```csv
-账户ID,应用名称,账户名,凭证类型,凭证值,绑定用途,账户状态
-1,微博,张三,PHONE,13812345678,LOGIN;VERIFICATION,ACTIVE
-2,淘宝,李四,EMAIL,test@qq.com,VERIFICATION;RECOVERY,ACTIVE
-```
-
----
+导出文件结构（`.hexport` 加密容器文件头、明文 JSON 字段、序列化流程、导入模式）以 [导出文件格式规范](export-file-format.md) 为单源真理；当前实现支持明文 JSON 与 `.hexport` 加密导出，CSV 为早期规划格式、未实现。
 
 ## 五、数据安全设计
 
@@ -510,7 +444,7 @@ CREATE TABLE import_record (
     → 访问明文数据
 ```
 
-### 5.7 SQLCipher 集成
+### 5.2 SQLCipher 集成
 
 | 配置项 | 值 |
 |--------|------|
