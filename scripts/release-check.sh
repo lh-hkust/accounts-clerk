@@ -97,8 +97,8 @@ elif [ -f "$BASELINE_FILE" ]; then
   if [ -z "$BASELINE" ] || ! git -C "$REPO_ROOT" merge-base --is-ancestor "$BASELINE" HEAD; then
     fail "Invalid or non-ancestor first-release baseline in .release-baseline."
   fi
-  COMMIT_RANGE="${BASELINE}^..HEAD"
-  echo "[INFO] First release: auditing commits from baseline ${BASELINE:0:7} (pre-governance history grandfathered)."
+  COMMIT_RANGE="${BASELINE}..HEAD"
+  echo "[INFO] First release: auditing commits after baseline ${BASELINE:0:7} (pre-governance history grandfathered)."
 else
   COMMIT_RANGE="HEAD"
 fi
