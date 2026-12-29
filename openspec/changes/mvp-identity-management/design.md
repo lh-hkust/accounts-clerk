@@ -98,7 +98,7 @@ ACTIVE → ARCHIVED
 
 **Decision**: 采用深色主题科幻风格，基于Shadcn UI设计规范
 
-**Design Reference**: 详见 [ui-design.md](../../docs/2_design/ui-design.md)
+**Design Reference**: 详见 [ui-design.md](../../../docs/explanation/ui-design.md)
 
 **核心页面结构**:
 

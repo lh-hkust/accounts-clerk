@@ -296,7 +296,7 @@ classDiagram
 
 ---
 
-> 数据库表结构详见 [data-model.md](../data-model.md)
+> 数据库表结构详见 [data-model.md](../../reference/data-model.md)
 
 *文档版本：v2.0（NIST 标准术语）*
 *创建日期：2026-05-11*

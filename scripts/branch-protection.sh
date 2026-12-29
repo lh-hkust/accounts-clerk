@@ -1,6 +1,6 @@
-#!/bin/bash
-# Branch protection setup script for GitHub repository
-# Run this script to configure main branch protection rules
+#!/usr/bin/env bash
+# Branch protection setup script for the Hermes GitHub repository.
+# Run this script to configure main branch protection rules.
 #
 # Prerequisites:
 #   - GitHub CLI (gh) installed and authenticated
@@ -8,12 +8,30 @@
 #   - User must have admin permissions on the repository
 #
 # Usage:
-#   REPO_OWNER=your-org REPO_NAME=your-repo ./branch-protection.sh
+#   scripts/branch-protection.sh [--help]
+#   REPO_OWNER=<owner> [REPO_NAME=<repo>] scripts/branch-protection.sh
+#
+# Defaults: REPO_NAME=accounts-clerk, REPO_OWNER=your-org (override via env).
+# required_status_checks.contexts must match the job names in
+# .github/workflows/pr-checks.yml: ktlint, unit-tests, codeql.
+# The script only configures settings; it never pushes or creates tags.
 
-set -e
+set -euo pipefail
+
+case "${1:-}" in
+  -h|--help)
+    sed -n '2,17p' "${BASH_SOURCE[0]}"
+    exit 0
+    ;;
+  "") ;;
+  *)
+    echo "[FAIL] Unknown option: $1" >&2
+    exit 2
+    ;;
+esac
 
 REPO_OWNER=${REPO_OWNER:-"your-org"}
-REPO_NAME=${REPO_NAME:-"ai-coding"}
+REPO_NAME=${REPO_NAME:-"accounts-clerk"}
 REPO="${REPO_OWNER}/${REPO_NAME}"
 
 echo "Setting up branch protection for ${REPO}/main..."

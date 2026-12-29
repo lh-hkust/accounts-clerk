@@ -1,0 +1,8 @@
+# Keep POSIX scripts and CI configs LF on every platform; Windows batch files CRLF.
+*.sh text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.toml text eol=lf
+*.kts text eol=lf
+*.cmd text eol=crlf

@@ -411,10 +411,10 @@
 
 | 文档位置 | 文档 | 内容 |
 |----------|------|------|
-| `docs/2_design/` | data-security.md | 数据安全技术方案（加密架构、密钥管理） |
-| `docs/2_design/` | export-file-format.md | 导出文件格式规范（文件头结构、JSON格式） |
-| `docs/2_design/` | card-gesture-design.md | 卡片手势设计规范（视觉反馈、滑动阶段） |
-| `docs/2_design/` | ui-design.md | 已更新交互逻辑章节，引用规范文档 |
+| `docs/explanation/` | data-security.md | 数据安全技术方案（加密架构、密钥管理） |
+| `docs/reference/` | export-file-format.md | 导出文件格式规范（文件头结构、JSON格式） |
+| `docs/explanation/` | card-gesture-design.md | 卡片手势设计规范（视觉反馈、滑动阶段） |
+| `docs/explanation/` | ui-design.md | 已更新交互逻辑章节，引用规范文档 |
 | `openspec/specs/import-export/` | spec.md | 导入导出交互规格（用户场景、UI界面） |
 | `openspec/specs/card-interaction/` | spec.md | 卡片交互规格（手势行为、防呆设计） |
 | `openspec/specs/application-account/` | spec.md | 补充编辑账号、删除防呆、绑定渠道交互、空状态、搜索空结果 |

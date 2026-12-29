@@ -9,8 +9,10 @@ permissions:
   security-events: write
 
 jobs:
+  # Job keys are also used as required status check contexts in
+  # scripts/branch-protection.sh; keep them aligned.
   ktlint:
-    name: Kotlin Lint Check
+    name: ktlint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,11 +30,11 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Run ktlint
-        working-directory: accounts-clerk/hermes-android
+        working-directory: hermes-android
         run: ./gradlew ktlintCheck --no-daemon
 
   unit-tests:
-    name: Unit Tests
+    name: unit-tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -50,7 +52,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Run unit tests
-        working-directory: accounts-clerk/hermes-android
+        working-directory: hermes-android
         run: ./gradlew test --no-daemon
 
       - name: Upload test results
@@ -58,10 +60,10 @@ jobs:
         uses: actions/upload-artifact@ea165f94d65e9e777e809609a6f9b176274049d2 # v4.6.2
         with:
           name: test-results
-          path: accounts-clerk/hermes-android/**/build/reports/tests/
+          path: hermes-android/**/build/reports/tests/
 
   codeql:
-    name: CodeQL Analysis
+    name: codeql
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -84,7 +86,7 @@ jobs:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
       - name: Build for CodeQL
-        working-directory: accounts-clerk/hermes-android
+        working-directory: hermes-android
         run: ./gradlew assembleDebug --no-daemon
 
       - name: Perform CodeQL Analysis
