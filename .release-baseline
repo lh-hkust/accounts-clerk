@@ -1,0 +1,6 @@
+# First-release baseline commit for the Conventional Commits audit.
+# Commits before this commit are pre-governance immutable upstream history
+# (Initial commit, Create dependabot.yml (#2), Mvp (#1)) and are grandfathered
+# for the initial 0.1.0 release only. Once any vX.Y.Z tag exists, the audit
+# uses the latest tag as its lower bound and this file no longer applies.
+b6db8af8d8e35da02bba31316ced1f4a1249ab83
