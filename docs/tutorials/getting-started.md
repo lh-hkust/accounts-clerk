@@ -11,7 +11,7 @@ Hermes 是本地优先的 Android 账号与多因子认证组件管理工具（S
 | Git | 已安装并可执行 | `git --version` |
 | JDK | 17 或 21（CI 用 17；Gradle 8.11.1 与 Kotlin 2.1.0 不支持 JDK 25，本机建议 JDK 21；项目 `jvmTarget = 17`） | `java -version` |
 | Android SDK | 已安装 `platforms;android-36`、`build-tools;37.0.0`，并配置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` | Android Studio SDK Manager 或 `sdkmanager --list_installed` |
-| Gradle wrapper | 仓库内置 `hermes-android/gradlew` 与 `gradle-wrapper.jar`（Gradle `8.11.1`，Aliyun 镜像） | 无需单独安装 Gradle |
+| Gradle wrapper | 仓库内置 `hermes-android/gradlew` 与 `gradle-wrapper.jar`（Gradle `8.11.1`，官方发行源） | 无需单独安装 Gradle |
 | Windows 命令行 | Git Bash（运行 `.sh`）或 CMD（运行 `scripts\build-local.cmd`） | `bash --version` |
 
 建议 Android Studio 用于查看 Compose 预览与设备调试，但不是命令行构建的硬性依赖。
@@ -50,7 +50,7 @@ Hermes 是本地优先的 Android 账号与多因子认证组件管理工具（S
 |------|------------|
 | `env-check.sh` 返回 `1`，提示 JDK 版本不足 | 安装 JDK 17+ 并正确设置 `JAVA_HOME`，重新打开终端 |
 | 提示找不到 Android SDK 或缺少 `android-36` / `37.0.0` | 设置 `ANDROID_HOME`/`ANDROID_SDK_ROOT`，通过 SDK Manager 安装对应 platform 与 build-tools |
-| `gradlew` 无法执行或 wrapper 下载超时 | 确认 `hermes-android/gradlew` 有执行权限（`chmod +x`）；检查网络与 Aliyun 镜像可达性（`gradle-wrapper.properties` 的 `networkTimeout=10000`） |
+| `gradlew` 无法执行或 wrapper 下载超时 | 确认 `hermes-android/gradlew` 有执行权限（`chmod +x`）；检查网络与官方发行源可达性（`gradle-wrapper.properties` 的 `networkTimeout=10000`）；受限网络可临时改用 Aliyun 镜像，勿提交该本地改动 |
 | `install-deps.sh` 依赖拉取失败 | 检查网络与 `settings.gradle.kts` 中的镜像配置；缓存已完整时改用 `./scripts/install-deps.sh --offline` |
 | `gate.sh` 在 `test` 或 `assembleDebug` 环节失败 | 按输出定位源码问题；可在 `hermes-android` 下单独跑 `./gradlew test`、`./gradlew assembleDebug` 复现，修复后重跑完整门禁，**不要跳过门禁** |
 | `gradlew` 报 Java 版本不兼容 | 已对齐 AGP 8.9.1 + Gradle 8.11.1 + CI JDK 17；本机 JDK 25 需切换到 JDK 17/21（见 [dependency-governance.md](../reference/dependency-governance.md) 第 7 节），勿私自改版本目录 |
