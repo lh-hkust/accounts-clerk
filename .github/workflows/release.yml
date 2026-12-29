@@ -30,7 +30,7 @@ jobs:
           java-version: '17'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@017a6eb569d40f678a6a45645d5f0cd7e7a2f09e # v4.0.1
+        uses: gradle/actions/setup-gradle@16bf8bc8fe830fa669c3c9f914d3eb147c629707 # v4.0.1
 
       - name: Validate tag and CHANGELOG section
         id: validate
@@ -122,7 +122,7 @@ jobs:
           fi
 
       - name: Upload APKs
-        uses: actions/upload-artifact@ea165f94d65e9e777e809609a6f9b176274049d2 # v4.6.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-apks
           path: hermes-android/app/build/outputs/apk/release/*.apk
@@ -139,7 +139,7 @@ jobs:
           fetch-depth: 0
 
       - name: Download APKs
-        uses: actions/download-artifact@9c19ed7fe5d0c5a9e942c0e1467846f9f1a33c06 # v4.2.1
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
         with:
           name: release-apks
           path: apks/
