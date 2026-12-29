@@ -183,12 +183,14 @@ fun HermesNavigation(
                 val deleteCheckState by viewModel.deleteCheckState.collectAsStateWithLifecycle()
                 val gestureHintShown by viewModel.gestureHintShown.collectAsStateWithLifecycle()
                 val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+                val identifierTypeFilter by viewModel.identifierTypeFilter.collectAsStateWithLifecycle()
 
                 IdentifierListScreen(
                     uiState = uiState,
                     deleteCheckState = deleteCheckState,
                     gestureHintShown = gestureHintShown,
                     searchQuery = searchQuery,
+                    identifierTypeFilter = identifierTypeFilter,
                     onIdentifierClick = { id -> navController.navigate(Screen.IdentifierDetail.createRoute(id)) },
                     onAddClick = { navController.navigate(Screen.AddIdentifier.route) },
                     onEditIdentifier = { id -> navController.navigate(Screen.EditIdentifier.createRoute(id)) },
@@ -200,7 +202,8 @@ fun HermesNavigation(
                     onAccountClick = { accountId -> navController.navigate(Screen.AccountDetail.createRoute(accountId)) },
                     onResetDeleteCheckState = { viewModel.resetDeleteCheckState() },
                     onGestureHintDismissed = { viewModel.markGestureHintShown() },
-                    onSearchQueryChange = { viewModel.setSearchQuery(it) }
+                    onSearchQueryChange = { viewModel.setSearchQuery(it) },
+                    onIdentifierTypeFilterChange = { viewModel.setIdentifierTypeFilter(it) }
                 )
 
                 // 处理操作结果
@@ -501,7 +504,7 @@ fun HermesNavigation(
                     navController.getBackStackEntry(Screen.IdentifierList.route)
                 }
                 val identifierViewModel: IdentifierViewModel = hiltViewModel(parentEntry)
-                val identifierState by identifierViewModel.uiState.collectAsStateWithLifecycle()
+                val allIdentifiers by identifierViewModel.allItems.collectAsStateWithLifecycle()
                 val operationState by viewModel.operationState.collectAsStateWithLifecycle()
                 val applicationListState by viewModel.applicationListState.collectAsStateWithLifecycle()
 
@@ -546,17 +549,14 @@ fun HermesNavigation(
                         )
                     },
                     onAddIdentifierClick = { navController.navigate(Screen.AddIdentifier.route) },
-                    availableIdentifiers = when (identifierState) {
-                        is IdentifierListState.Success -> (identifierState as IdentifierListState.Success).items.map { item ->
-                            com.hermes.presentation.ui.component.IdentifierOption(
-                                id = item.identifier.id ?: 0L,
-                                type = item.identifier.type,
-                                value = item.identifier.value,
-                                status = item.identifier.status,
-                                createdAt = item.identifier.createdAt
-                            )
-                        }
-                        else -> emptyList()
+                    availableIdentifiers = allIdentifiers.map { item ->
+                        com.hermes.presentation.ui.component.IdentifierOption(
+                            id = item.identifier.id ?: 0L,
+                            type = item.identifier.type,
+                            value = item.identifier.value,
+                            status = item.identifier.status,
+                            createdAt = item.identifier.createdAt
+                        )
                     },
                     loadApplications = { viewModel.loadApplications() },
                     availableApps = appOptions,
@@ -787,7 +787,7 @@ fun HermesNavigation(
                 val identifierViewModel: IdentifierViewModel = hiltViewModel()
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                 val operationState by viewModel.operationState.collectAsStateWithLifecycle()
-                val identifierState by identifierViewModel.uiState.collectAsStateWithLifecycle()
+                val allIdentifiers by identifierViewModel.allItems.collectAsStateWithLifecycle()
 
                 // 加载账号详情和可用渠道
                 LaunchedEffect(id) {
@@ -799,17 +799,14 @@ fun HermesNavigation(
                 if (uiState is AccountDetailState.Success) {
                     val detail = (uiState as AccountDetailState.Success).detail
 
-                    val availableIdentifiers = when (identifierState) {
-                        is IdentifierListState.Success -> (identifierState as IdentifierListState.Success).items.map { item ->
-                            com.hermes.presentation.ui.component.IdentifierOption(
-                                id = item.identifier.id ?: 0L,
-                                type = item.identifier.type,
-                                value = item.identifier.value,
-                                status = item.identifier.status,
-                                createdAt = item.identifier.createdAt
-                            )
-                        }
-                        else -> emptyList()
+                    val availableIdentifiers = allIdentifiers.map { item ->
+                        com.hermes.presentation.ui.component.IdentifierOption(
+                            id = item.identifier.id ?: 0L,
+                            type = item.identifier.type,
+                            value = item.identifier.value,
+                            status = item.identifier.status,
+                            createdAt = item.identifier.createdAt
+                        )
                     }
 
                     // 转换绑定信息

@@ -3,6 +3,7 @@ package com.hermes.presentation.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.hermes.data.preferences.UserPreferencesManager
+import com.hermes.domain.valueobject.IdentifierStatus
 import com.hermes.domain.valueobject.IdentifierType
 import com.hermes.presentation.usecase.identifier.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -51,55 +52,64 @@ class IdentifierViewModel @Inject constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    // 原始列表（用于搜索过滤）
+    // 类型筛选（null 表示全部）
+    private val _identifierTypeFilter = MutableStateFlow<IdentifierType?>(null)
+    val identifierTypeFilter: StateFlow<IdentifierType?> = _identifierTypeFilter.asStateFlow()
+
+    // 状态筛选（null 表示全部）
+    private val _statusFilter = MutableStateFlow<IdentifierStatus?>(null)
+
+    // 未筛选的完整列表（供账号编辑等页面使用）
+    private val _allItems = MutableStateFlow<List<IdentifierListItem>>(emptyList())
+    val allItems: StateFlow<List<IdentifierListItem>> = _allItems.asStateFlow()
+
+    // 原始列表（用于搜索与类型过滤）
     private var originalItems: List<IdentifierListItem> = emptyList()
 
     fun loadIdentifiers() {
         viewModelScope.launch {
             _uiState.value = IdentifierListState.Loading
             try {
-                val items = getIdentifierListUseCase()
+                val items = loadSourceItems()
                 originalItems = items
-                applySearchFilter()
+                _allItems.value = items
+                applyFilters()
             } catch (e: Exception) {
                 _uiState.value = IdentifierListState.Error(e.message ?: "Unknown error")
             }
+        }
+    }
+
+    private suspend fun loadSourceItems(): List<IdentifierListItem> {
+        val status = _statusFilter.value
+        return if (status != null) {
+            getIdentifierListUseCase.getByStatus(status)
+        } else {
+            getIdentifierListUseCase()
         }
     }
 
     fun setSearchQuery(query: String) {
         _searchQuery.value = query
-        applySearchFilter()
+        applyFilters()
     }
 
-    private fun applySearchFilter() {
-        val query = _searchQuery.value.trim()
-        if (query.isEmpty()) {
-            _uiState.value = IdentifierListState.Success(originalItems)
-        } else {
-            val filteredItems = originalItems.filter { item ->
-                item.identifier.value.contains(query, ignoreCase = true) ||
-                item.identifier.remark?.contains(query, ignoreCase = true) == true
-            }
-            _uiState.value = IdentifierListState.Success(filteredItems)
-        }
+    fun setIdentifierTypeFilter(type: IdentifierType?) {
+        _identifierTypeFilter.value = type
+        applyFilters()
     }
 
-    fun filterByStatus(status: com.hermes.domain.valueobject.IdentifierStatus?) {
-        viewModelScope.launch {
-            _uiState.value = IdentifierListState.Loading
-            try {
-                val items = if (status != null) {
-                    getIdentifierListUseCase.getByStatus(status)
-                } else {
-                    getIdentifierListUseCase()
-                }
-                originalItems = items
-                applySearchFilter()
-            } catch (e: Exception) {
-                _uiState.value = IdentifierListState.Error(e.message ?: "Unknown error")
-            }
-        }
+    private fun applyFilters() {
+        val criteria = IdentifierListFilterCriteria(
+            searchQuery = _searchQuery.value,
+            identifierType = _identifierTypeFilter.value
+        )
+        _uiState.value = IdentifierListState.Success(IdentifierListFilter.apply(originalItems, criteria))
+    }
+
+    fun filterByStatus(status: IdentifierStatus?) {
+        _statusFilter.value = status
+        loadIdentifiers()
     }
 
     fun addIdentifier(type: IdentifierType, value: String) {
