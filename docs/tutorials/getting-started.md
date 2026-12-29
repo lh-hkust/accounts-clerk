@@ -9,9 +9,9 @@ Hermes 是本地优先的 Android 账号与多因子认证组件管理工具（S
 | 依赖 | 要求 | 核对方式 |
 |------|------|----------|
 | Git | 已安装并可执行 | `git --version` |
-| JDK | 17 或更高（项目 `jvmTarget = 17`） | `java -version` |
+| JDK | 17 或 21（CI 用 17；Gradle 8.11.1 与 Kotlin 2.1.0 不支持 JDK 25，本机建议 JDK 21；项目 `jvmTarget = 17`） | `java -version` |
 | Android SDK | 已安装 `platforms;android-36`、`build-tools;37.0.0`，并配置 `ANDROID_HOME` 或 `ANDROID_SDK_ROOT` | Android Studio SDK Manager 或 `sdkmanager --list_installed` |
-| Gradle wrapper | 仓库内置 `hermes-android/gradlew`（Gradle `9.4.1`，Aliyun 镜像） | 无需单独安装 Gradle |
+| Gradle wrapper | 仓库内置 `hermes-android/gradlew` 与 `gradle-wrapper.jar`（Gradle `8.11.1`，Aliyun 镜像） | 无需单独安装 Gradle |
 | Windows 命令行 | Git Bash（运行 `.sh`）或 CMD（运行 `scripts\build-local.cmd`） | `bash --version` |
 
 建议 Android Studio 用于查看 Compose 预览与设备调试，但不是命令行构建的硬性依赖。
@@ -27,7 +27,7 @@ Hermes 是本地优先的 Android 账号与多因子认证组件管理工具（S
 # 2) 预热/下载 Gradle 依赖（离线且缓存已就绪时加 --offline）
 ./scripts/install-deps.sh
 
-# 3) 完整门禁：env-check、deps-audit、ktlint、test、assembleDebug
+# 3) 完整门禁：env-check、deps-audit、test、assembleDebug
 ./scripts/gate.sh
 
 # 4) 本地构建 debug APK（arm64 设备）；Windows 用 scripts\build-local.cmd -t debug -a arm64
@@ -52,8 +52,8 @@ Hermes 是本地优先的 Android 账号与多因子认证组件管理工具（S
 | 提示找不到 Android SDK 或缺少 `android-36` / `37.0.0` | 设置 `ANDROID_HOME`/`ANDROID_SDK_ROOT`，通过 SDK Manager 安装对应 platform 与 build-tools |
 | `gradlew` 无法执行或 wrapper 下载超时 | 确认 `hermes-android/gradlew` 有执行权限（`chmod +x`）；检查网络与 Aliyun 镜像可达性（`gradle-wrapper.properties` 的 `networkTimeout=10000`） |
 | `install-deps.sh` 依赖拉取失败 | 检查网络与 `settings.gradle.kts` 中的镜像配置；缓存已完整时改用 `./scripts/install-deps.sh --offline` |
-| `gate.sh` 在 ktlint 或 `test` 环节失败 | 按输出定位源码问题；可在 `hermes-android` 下单独跑 `./gradlew ktlintCheck`、`./gradlew test` 复现，修复后重跑完整门禁，**不要跳过门禁** |
-| `gate.sh` 报 AGP / Gradle 兼容或插件解析错误 | 当前目录版本组合存在已知风险，见 [dependency-governance.md](../reference/dependency-governance.md) 第 7 节，勿私自改版本目录 |
+| `gate.sh` 在 `test` 或 `assembleDebug` 环节失败 | 按输出定位源码问题；可在 `hermes-android` 下单独跑 `./gradlew test`、`./gradlew assembleDebug` 复现，修复后重跑完整门禁，**不要跳过门禁** |
+| `gradlew` 报 Java 版本不兼容 | 已对齐 AGP 8.9.1 + Gradle 8.11.1 + CI JDK 17；本机 JDK 25 需切换到 JDK 17/21（见 [dependency-governance.md](../reference/dependency-governance.md) 第 7 节），勿私自改版本目录 |
 | `preflight.sh` 提示不允许在 `main` 上操作 | 切到独立 worktree 再开发，步骤见 [work-with-worktrees.md](../how-to/work-with-worktrees.md) |
 | `-a arm64` 仍产出两个 ABI 的 APK | `build-local.sh` 传入 `-PabiOverride`，但 `app/build.gradle.kts` 未消费该参数，`splits.abi` 仍按 `arm64-v8a` 与 `x86` 拆分；从输出目录选取所需 APK 即可 |
 | Windows 执行 `.sh` 报命令不存在或路径异常 | 在 Git Bash 中运行 `.sh`；纯 CMD 环境改用 `scripts\build-local.cmd`，参数一致 |

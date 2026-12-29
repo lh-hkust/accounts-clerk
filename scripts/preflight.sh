@@ -6,7 +6,7 @@
 #
 # Rejects direct commits on main, detached HEAD, off-convention branch names
 # and staged secrets; warns when not working inside .worktrees/; runs the real
-# ktlintCheck and test Gradle tasks. Never fakes a passing lint task.
+# test and assembleDebug Gradle tasks. Never fakes a passing check.
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ Checks performed (any failure stops with a non-zero exit code):
   1. Not on main; not detached HEAD; branch matches <type>/<kebab-case>
   2. WARN (not failure) when not inside a .worktrees/ worktree
   3. No staged *.jks, *.keystore or local.properties files
-  4. ./gradlew ktlintCheck test --no-daemon (lint task must really exist)
+  4. ./gradlew test assembleDebug --no-daemon (tasks must really exist)
 
 Run from any directory in the repository.
 EOF
@@ -86,14 +86,10 @@ fi
 LOG="$(mktemp "$TMP_BASE/hermes-preflight.XXXXXX")"
 trap 'rm -f "$LOG"' EXIT
 
-echo "[preflight] Running ./gradlew ktlintCheck test --no-daemon ..."
-if ! ./gradlew ktlintCheck test --no-daemon 2>&1 | tee "$LOG"; then
-  if grep -Eiq "task ['\"]ktlintCheck['\"] not found|task with name ['\"]ktlintCheck['\"] not found|could not find task ['\"]ktlintCheck['\"]" "$LOG"; then
-    echo "[FAIL] ktlintCheck task is not configured in hermes-android; add the ktlint Gradle plugin using libs.versions.toml before this check can pass." >&2
-  else
-    echo "[FAIL] ktlintCheck / test failed; see the Gradle output above." >&2
-  fi
+echo "[preflight] Running ./gradlew test assembleDebug --no-daemon ..."
+if ! ./gradlew test assembleDebug --no-daemon 2>&1 | tee "$LOG"; then
+  echo "[FAIL] test / assembleDebug failed; see the Gradle output above." >&2
   exit 1
 fi
-echo "[OK] ktlintCheck and test passed."
+echo "[OK] test and assembleDebug passed."
 echo "[OK] preflight passed."

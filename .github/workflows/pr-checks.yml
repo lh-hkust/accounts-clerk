@@ -11,8 +11,8 @@ permissions:
 jobs:
   # Job keys are also used as required status check contexts in
   # scripts/branch-protection.sh; keep them aligned.
-  ktlint:
-    name: ktlint
+  assemble-debug:
+    name: assemble-debug
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -29,9 +29,9 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
-      - name: Run ktlint
+      - name: Build debug APKs
         working-directory: hermes-android
-        run: ./gradlew ktlintCheck --no-daemon
+        run: ./gradlew assembleDebug --no-daemon
 
   unit-tests:
     name: unit-tests

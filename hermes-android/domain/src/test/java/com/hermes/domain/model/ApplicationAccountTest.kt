@@ -16,7 +16,7 @@ class ApplicationAccountTest {
         val account = ApplicationAccount(
             id = 1L,
             applicationId = 100L,
-            accountId = "user_001",
+            accountIdentifier = "user_001",
             accountName = "主账号",
             status = AccountStatus.ACTIVE,
             createdAt = now,
@@ -25,7 +25,7 @@ class ApplicationAccountTest {
 
         assertEquals(1L, account.id)
         assertEquals(100L, account.applicationId)
-        assertEquals("user_001", account.accountId)
+        assertEquals("user_001", account.accountIdentifier)
         assertEquals("主账号", account.accountName)
         assertEquals(AccountStatus.ACTIVE, account.status)
     }
@@ -36,7 +36,7 @@ class ApplicationAccountTest {
         val account = ApplicationAccount(
             id = 1L,
             applicationId = 100L,
-            accountId = "user_001",
+            accountIdentifier = "user_001",
             accountName = "冻结账号",
             status = AccountStatus.FROZEN,
             createdAt = now,
@@ -52,7 +52,7 @@ class ApplicationAccountTest {
         val account = ApplicationAccount(
             id = 1L,
             applicationId = 100L,
-            accountId = "user_001",
+            accountIdentifier = "user_001",
             accountName = "丢失账号",
             status = AccountStatus.LOST,
             createdAt = now,
@@ -68,7 +68,7 @@ class ApplicationAccountTest {
         val account = ApplicationAccount(
             id = 1L,
             applicationId = 100L,
-            accountId = "user_001",
+            accountIdentifier = "user_001",
             accountName = "归档账号",
             status = AccountStatus.ARCHIVED,
             createdAt = now,

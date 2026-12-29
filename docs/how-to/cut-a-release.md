@@ -47,4 +47,4 @@ git push origin vX.Y.Z
 
 ## 5. 确认 CI 构建与产物上传
 
-推送 `vX.Y.Z` tag 后，`.github/workflows/release.yml` 由 tag 触发：校验 tag 格式与 `CHANGELOG.md` 对应版本段，执行 `ktlintCheck`、`test`、`assembleRelease`，把 APK 上传为 `release-apks` artifact，并在 `release` job 中创建 GitHub Release 与上传 APK。在 Actions 页面确认该次运行全绿、`release-apks` 与 GitHub Release 均包含 `arm64-v8a` 和 `x86` APK。本地需要复现构建时运行 `scripts/build-local.sh`（Windows 用 `scripts/build-local.cmd`，见 [scripts.md](../reference/scripts.md)）。
+推送 `vX.Y.Z` tag 后，`.github/workflows/release.yml` 由 tag 触发：校验 tag 格式与 `CHANGELOG.md` 对应版本段，注入 `VERSION_NAME` 与 `VERSION_CODE`，执行 `assembleDebug`、`test`、`assembleRelease`，把 APK 上传为 `release-apks` artifact，并在 `release` job 中创建 GitHub Release 与上传 APK。在 Actions 页面确认该次运行全绿、`release-apks` 与 GitHub Release 均包含 `arm64-v8a` 和 `x86` APK。本地需要复现构建时运行 `scripts/build-local.sh`（Windows 用 `scripts/build-local.cmd`，见 [scripts.md](../reference/scripts.md)）。

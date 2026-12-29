@@ -69,7 +69,8 @@
 - tag 一旦推送即为不可变历史：禁止改写、删除或强推已发布 tag；发布后发现缺陷必须发新的 PATCH 版本。
 - 仅当第 2 节全部条件满足后推送该 tag；推送与 CI 构建的准确命令见 [cut-a-release.md](../how-to/cut-a-release.md)。
 
-## 5. 版本注入与待收敛的构建偏差
+## 5. 版本注入与工具链现状
 
-- `.github/workflows/release.yml` 只在推送 `vX.Y.Z` tag 时触发，不自动打 tag；构建时应由 tag 解析 `VERSION_NAME` 与单调递增的 `VERSION_CODE` 注入 Gradle，使产物版本与本规范一致。
-- 待收敛的既有偏差：`hermes-android/app/build.gradle.kts` 的 `versionName` 仍默认 `0.1.1`（须在发版时由 tag 覆盖，不得直接发布默认版本号）；`hermes-android/gradle/wrapper/gradle-wrapper.jar` 缺失，导致当前 Gradle 构建与 CI 尚无法实跑；AGP 8.9.1 与 Gradle 9.4.1 存在兼容风险（见 [dependency-governance.md](dependency-governance.md)）。这些偏差不构成本规范的例外，发版前须先消除。
+- `.github/workflows/release.yml` 只在推送 `vX.Y.Z` tag 时触发，不自动打 tag；由 tag 解析 `VERSION_NAME`，并由 `git rev-list --count HEAD` 生成单调递增的 `VERSION_CODE` 注入 Gradle，使产物版本与本规范一致。
+- `hermes-android/app/build.gradle.kts` 中 `versionName` 默认回退为 `0.0.0-dev`（非发布占位），发布时必须由 tag 注入，不得直接发布默认版本号。
+- 工具链已收敛为 AGP 8.9.1 + Gradle 8.11.1 + CI JDK 17；本机 JDK 25 与 Gradle 8.11.1 / Kotlin 2.1.0 不兼容，本地构建需 JDK 21（见 [dependency-governance.md](dependency-governance.md) 与 [getting-started.md](../tutorials/getting-started.md)）。

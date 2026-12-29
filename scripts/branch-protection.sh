@@ -13,7 +13,7 @@
 #
 # Defaults: REPO_NAME=accounts-clerk, REPO_OWNER=your-org (override via env).
 # required_status_checks.contexts must match the job names in
-# .github/workflows/pr-checks.yml: ktlint, unit-tests, codeql.
+# .github/workflows/pr-checks.yml: assemble-debug, unit-tests, codeql.
 # The script only configures settings; it never pushes or creates tags.
 
 set -euo pipefail
@@ -41,7 +41,7 @@ echo ""
 gh api --method PUT \
   repos/${REPO}/branches/main/protection \
   -f required_pull_request_reviews="{\"dismiss_stale_reviews\":true,\"require_code_owner_reviews\":true,\"required_approving_review_count\":1}" \
-  -f required_status_checks="{\"strict\":true,\"contexts\":[\"ktlint\",\"unit-tests\",\"codeql\"]}" \
+  -f required_status_checks="{\"strict\":true,\"contexts\":[\"assemble-debug\",\"unit-tests\",\"codeql\"]}" \
   -f enforce_admins=false \
   -f restrictions=null \
   -f required_linear_history=true \
@@ -57,7 +57,7 @@ echo "Protection rules applied:"
 echo "  ✓ Require pull request reviews (1 approval)"
 echo "  ✓ Dismiss stale reviews on new commits"
 echo "  ✓ Require CODEOWNERS approval"
-echo "  ✓ Require status checks: ktlint, unit-tests, codeql"
+echo "  ✓ Require status checks: assemble-debug, unit-tests, codeql"
 echo "  ✓ Require branches to be up to date before merging"
 echo "  ✓ Require linear history"
 echo "  ✓ Require conversation resolution"

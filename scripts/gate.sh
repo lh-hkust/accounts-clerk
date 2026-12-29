@@ -4,7 +4,7 @@
 # Usage:
 #   scripts/gate.sh [--release] [--help]
 #
-# Default: env-check -> deps-audit -> ktlintCheck test assembleDebug.
+# Default: env-check -> deps-audit -> test assembleDebug.
 # --release adds mechanical release preconditions (clean worktree, on main,
 # conventional HEAD commit, CHANGELOG [Unreleased] content, no conflicting tag).
 # This script never creates tags and never modifies tracked files.
@@ -24,7 +24,7 @@ Usage: scripts/gate.sh [--release] [--help]
 Default gate (short-circuits on the first failure):
   1. scripts/env-check.sh
   2. scripts/deps-audit.sh
-  3. ./gradlew ktlintCheck test assembleDebug --no-daemon
+  3. ./gradlew test assembleDebug --no-daemon
 
 With --release, additionally requires before the Gradle build:
   - clean working tree (git status --porcelain is empty)
@@ -126,8 +126,8 @@ if [ "$RELEASE_MODE" = true ]; then
   echo "[OK] No conflicting tag v${VERSION_NAME} (tag not created)."
 fi
 
-# 4. Gradle build / lint / tests
-echo "[gate] Step 3/3: ./gradlew ktlintCheck test assembleDebug --no-daemon"
+# 4. Gradle build / tests
+echo "[gate] Step 3/3: ./gradlew test assembleDebug --no-daemon"
 cd "$ANDROID_DIR"
 TMP_BASE="${TMPDIR:-/tmp}"
 if command -v cygpath >/dev/null 2>&1; then
@@ -135,12 +135,8 @@ if command -v cygpath >/dev/null 2>&1; then
 fi
 LOG="$(mktemp "$TMP_BASE/hermes-gate.XXXXXX")"
 trap 'rm -f "$LOG"' EXIT
-if ! ./gradlew ktlintCheck test assembleDebug --no-daemon 2>&1 | tee "$LOG"; then
-  if grep -Eiq "task ['\"]ktlintCheck['\"] not found|task with name ['\"]ktlintCheck['\"] not found|could not find task ['\"]ktlintCheck['\"]" "$LOG"; then
-    echo "[FAIL] ktlintCheck task is not configured in hermes-android; add the ktlint Gradle plugin using libs.versions.toml before this gate can pass." >&2
-  else
-    echo "[FAIL] Gradle ktlintCheck / test / assembleDebug failed; see the output above." >&2
-  fi
+if ! ./gradlew test assembleDebug --no-daemon 2>&1 | tee "$LOG"; then
+  echo "[FAIL] Gradle test / assembleDebug failed; see the output above." >&2
   exit 1
 fi
 

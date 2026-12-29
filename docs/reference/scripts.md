@@ -15,8 +15,8 @@
 |------|------|------|--------|----------|
 | `scripts/env-check.sh` | 检查 `git`、JDK 17+、Android SDK、`gradlew` 是否就绪 | 无 | `0` 就绪 / `1` 缺少前置条件 | 首次上手、换机或构建环境异常时，最先运行 |
 | `scripts/install-deps.sh` | 环境检查通过后预热/下载 Gradle 依赖 | `--offline`（仅用本地缓存，不联网） | `0` 成功 / `1` 失败 | `env-check.sh` 通过后；离线开发加 `--offline` |
-| `scripts/preflight.sh` | **提交前预检**：拒绝在 `main` 上操作，校验分支/worktree 纪律，运行 ktlint + 单元测试 | 无 | `0` 通过 / `1` 违反或检查失败 | 每次 `git commit` 前，在独立 worktree 中运行 |
-| `scripts/gate.sh` | **完整门禁**：`env-check`、`deps-audit`、ktlint、`test`、`assembleDebug`；`--release` 额外要求干净工作树与发布前置条件 | `--release`（发布门禁） | `0` 通过 / `1` 失败 | 开 PR 前；发版时用 `./scripts/gate.sh --release` |
+| `scripts/preflight.sh` | **提交前预检**：拒绝在 `main` 上操作，校验分支/worktree 纪律与敏感暂存文件，运行 `test` | 无 | `0` 通过 / `1` 违反或检查失败 | 每次 `git commit` 前，在独立 worktree 中运行 |
+| `scripts/gate.sh` | **完整门禁**：`env-check`、`deps-audit`、`test`、`assembleDebug`；`--release` 额外要求干净工作树与发布前置条件 | `--release`（发布门禁） | `0` 通过 / `1` 失败 | 开 PR 前；发版时用 `./scripts/gate.sh --release` |
 | `scripts/deps-audit.sh` | 依赖治理静态检查：版本目录 SSOT、禁动态/`+`/SNAPSHOT 版本、过时/废弃/高危组件提示与豁免台账 | 无 | `0` 通过 / `1` 违规 | 改动依赖时，并由 `gate.sh` 自动调用 |
 | `scripts/release-check.sh` | 发版机械判定：SemVer 递增合法性、CHANGELOG、Conventional Commits、门禁状态；**只检查，不自动打 tag** | 无 | `0` 可发版 / `1` 阻断 | 发版流程第一步，见 [cut-a-release.md](../how-to/cut-a-release.md) |
 

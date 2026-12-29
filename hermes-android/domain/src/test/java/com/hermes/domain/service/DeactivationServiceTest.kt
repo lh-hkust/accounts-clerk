@@ -116,8 +116,8 @@ class DeactivationServiceTest {
     @Test
     fun `取消非PENDING_DEACTIVATION状态的停用计划应抛出异常`() {
         val identifier = mockService.createIdentifier(IdentifierType.PHONE, "13800138000")
-        // 直接执行停用，不设置计划
-        identifier.deactivate()
+        // 直接置为非 PENDING_DEACTIVATION 状态，不设置计划
+        identifier.invalidate()
 
         try {
             mockService.cancelDeactivationPlan(identifier.id!!, "尝试取消")
