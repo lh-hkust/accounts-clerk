@@ -16,7 +16,7 @@
 
 - 所有 `build.gradle.kts` 必须通过 `alias(libs.plugins.*)`、`libs.*` 或 `platform(libs.*)` 引用，**禁止硬编码第三方库/plugin 版本号**，禁止动态版本、`+` 与 `-SNAPSHOT`。
 - 版本目录中的 `[versions]` 集中声明，`[libraries]` 只写 `version.ref`；由 Compose BOM 管理的库不要单独再覆盖版本。
-- `hermes-android/gradle/wrapper/gradle-wrapper.properties` 独立固定 Gradle 发行版（当前为 `8.11.1`，Aliyun 镜像），与 AGP 对齐策略见第 4 节；wrapper jar 一并纳入版本控制。
+- `hermes-android/gradle/wrapper/gradle-wrapper.properties` 独立固定 Gradle 发行版（当前为 `8.11.1`，官方发行源），与 AGP 对齐策略见第 4 节；wrapper jar 一并纳入版本控制。
 - `compileSdk` / `targetSdk` / `buildToolsVersion` / `jvmTarget` 属平台与工具链配置，分别在模块 `build.gradle.kts` 中统一对齐，不写入依赖版本判断。
 - `scripts/deps-audit.sh` 对以上规则做静态检查，违反即失败（参数与退出码见 [scripts.md](scripts.md)）。
 
@@ -66,4 +66,4 @@
 - 当前已按 AGP 8.9.x 官方要求对齐为 `agp = 8.9.1` + Gradle wrapper `8.11.1` + CI JDK 17。Gradle 8.11.1 不支持在 JDK 25 上运行（Gradle 兼容矩阵要求 Java 25 配 Gradle 9.1.0+），本机使用 JDK 21 构建；后续升级应以官方兼容矩阵成组对齐 AGP、Gradle、Kotlin/KSP 与 JDK，不得单独升级其一。
 - `kotlin = 2.1.0` 与 `ksp = 2.1.0-1.0.29` 为配套版本，`org.jetbrains.kotlin.plugin.compose` 同用 `kotlin`；升级 Kotlin 时必须同步更新 KSP。
 - `androidx-compose-bom = 2024.06.00` 已应用，但 `androidx-material3` 另行声明 `version.ref = "material3"`（`1.2.1`），显式版本会覆盖 BOM 管理值，存在与 BOM 内 Compose 组件版本错配的隐患，后续应统一由 BOM 管理。
-- `settings.gradle.kts` 配置 `mavenLocal()` 与 Aliyun 镜像优先于 `google()` / `mavenCentral()`；CI 与本地仓库解析结果可能不同，依赖问题排查时需核对镜像可用性。
+- `settings.gradle.kts` 以 `mavenLocal()` → `google()` → `mavenCentral()` → `gradlePluginPortal()` 为优先顺序，Aliyun 镜像仅作受限网络回退；依赖解析失败时先核对优先仓库与镜像可用性，勿为单次 CI 失败随意调整版本。
