@@ -95,3 +95,33 @@ The system SHALL display helpful message when search yields no results.
 - **THEN** system displays: "未找到匹配结果"
 - **AND** displays suggestion: "请尝试其他关键词"
 - **AND** clears search query after 2 seconds automatically
+
+### Requirement: User can filter identifier list by type
+
+The system SHALL allow users to filter the identifier list by identifier type using "All" (default), "EMAIL", or "PHONE". The type filter SHALL combine with the existing search query and status filter so that only identifiers matching all active criteria are displayed. Switching the type filter SHALL preserve the current search query, and selecting "All" SHALL remove only the type restriction.
+
+#### Scenario: Filter identifiers by type
+- **WHEN** user selects "EMAIL" in the identifier type filter
+- **THEN** system displays only identifiers with type=EMAIL
+- **AND** identifiers of other types are hidden
+
+#### Scenario: Combine type filter with search query
+- **WHEN** user has entered search query "example.com"
+- **AND** user selects "EMAIL" in the identifier type filter
+- **THEN** system displays only EMAIL identifiers whose value or remark contains "example.com" (case-insensitive)
+- **AND** the search query remains unchanged after switching the type filter
+
+#### Scenario: Combine type filter with status filter
+- **WHEN** user has applied a status filter
+- **AND** user selects "PHONE" in the identifier type filter
+- **THEN** system displays only identifiers matching both the selected status and type=PHONE
+
+#### Scenario: Empty result under active filters
+- **WHEN** the combination of type filter, search query, and status filter matches zero identifiers
+- **THEN** system displays the "未找到匹配结果" empty feedback instead of the "暂无验证渠道" guidance card
+- **AND** user can clear the active filters to see the unfiltered list
+
+#### Scenario: Reset type filter to all
+- **WHEN** user selects "All" in the identifier type filter
+- **THEN** system removes the type restriction
+- **AND** the current search query and status filter remain in effect

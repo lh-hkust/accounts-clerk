@@ -24,6 +24,7 @@ import com.hermes.presentation.ui.component.GestureHintOverlay
 import com.hermes.presentation.ui.component.IdentifierCard
 import com.hermes.presentation.ui.theme.HermesColors
 import com.hermes.presentation.usecase.identifier.IdentifierListItem
+import com.hermes.presentation.viewmodel.IdentifierListFilterCriteria
 import com.hermes.presentation.viewmodel.IdentifierListState
 import com.hermes.presentation.viewmodel.DeleteCheckState
 
@@ -36,6 +37,7 @@ fun IdentifierListScreen(
     deleteCheckState: DeleteCheckState = DeleteCheckState.Idle,
     gestureHintShown: Boolean = true,
     searchQuery: String = "",
+    identifierTypeFilter: IdentifierType? = null,
     onIdentifierClick: (Long) -> Unit,
     onAddClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -51,7 +53,8 @@ fun IdentifierListScreen(
     onResetDeleteCheckState: () -> Unit = {},
     onMarkHandled: (Long) -> Unit = {},
     onGestureHintDismissed: () -> Unit = {},
-    onSearchQueryChange: (String) -> Unit = {}
+    onSearchQueryChange: (String) -> Unit = {},
+    onIdentifierTypeFilterChange: (IdentifierType?) -> Unit = {}
 ) {
     // 删除弹窗状态
     var showBlockDialog by remember { mutableStateOf(false) }
@@ -132,6 +135,42 @@ fun IdentifierListScreen(
             )
         )
 
+        // 类型筛选
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilterChip(
+                selected = identifierTypeFilter == null,
+                onClick = { onIdentifierTypeFilterChange(null) },
+                label = { Text("全部", fontSize = 13.sp) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = HermesColors.Primary.copy(alpha = 0.16f),
+                    selectedLabelColor = HermesColors.Primary
+                )
+            )
+            FilterChip(
+                selected = identifierTypeFilter == IdentifierType.PHONE,
+                onClick = { onIdentifierTypeFilterChange(IdentifierType.PHONE) },
+                label = { Text("📱 手机号", fontSize = 13.sp) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = HermesColors.Primary.copy(alpha = 0.16f),
+                    selectedLabelColor = HermesColors.Primary
+                )
+            )
+            FilterChip(
+                selected = identifierTypeFilter == IdentifierType.EMAIL,
+                onClick = { onIdentifierTypeFilterChange(IdentifierType.EMAIL) },
+                label = { Text("📧 邮箱", fontSize = 13.sp) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = HermesColors.Primary.copy(alpha = 0.16f),
+                    selectedLabelColor = HermesColors.Primary
+                )
+            )
+        }
+
         // 手势提示
         if (showGestureHint && uiState is IdentifierListState.Success && uiState.items.isNotEmpty()) {
             Box(
@@ -160,12 +199,13 @@ fun IdentifierListScreen(
             }
             is IdentifierListState.Success -> {
                 if (uiState.items.isEmpty()) {
-                    // 区分搜索无结果和列表为空两种场景
-                    if (searchQuery.isNotEmpty()) {
-                        // 搜索无结果
+                    // 区分筛选无结果和列表为空两种场景
+                    if (IdentifierListFilterCriteria(searchQuery, identifierTypeFilter).isActive) {
                         SearchEmptyResultHint(
-                            query = searchQuery,
-                            onClearSearch = { onSearchQueryChange("") }
+                            onClearFilters = {
+                                onSearchQueryChange("")
+                                onIdentifierTypeFilterChange(null)
+                            }
                         )
                     } else {
                         // 列表为空
@@ -310,8 +350,7 @@ fun EmptyIdentifierStateCard(
  */
 @Composable
 fun SearchEmptyResultHint(
-    query: String,
-    onClearSearch: () -> Unit
+    onClearFilters: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -338,10 +377,14 @@ fun SearchEmptyResultHint(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "请尝试其他关键词",
+                    text = "请尝试其他关键词或清除筛选",
                     fontSize = 12.sp,
                     color = HermesColors.TextMuted
                 )
+                Spacer(modifier = Modifier.height(12.dp))
+                TextButton(onClick = onClearFilters) {
+                    Text("清除筛选", color = HermesColors.Primary, fontSize = 13.sp)
+                }
             }
         }
     }
