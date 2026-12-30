@@ -23,7 +23,7 @@ Mechanical release checks (read-only; no tags or files are created):
   - latest tag (if any) matches vMAJOR.MINOR.PATCH
   - every commit since the latest tag (or .release-baseline before the first tag)
     is an English Conventional Commit (<=72)
-  - CHANGELOG.md has a non-empty [Unreleased] section
+  - CHANGELOG.md keeps [Unreleased] and has a non-empty archived version section
   - scripts/gate.sh --release (unless --skip-gate)
 
 On success, prints a suggested SemVer and the manual release commands
@@ -51,14 +51,15 @@ is_conventional() {
   printf '%s\n' "$subject" | grep -Eq "$cc_re"
 }
 
-changelog_unreleased_has_content() {
+changelog_release_ready() {
   local changelog="$REPO_ROOT/CHANGELOG.md"
   [ -f "$changelog" ] || return 1
   awk '
-    /^##[[:space:]]+\[Unreleased\]/ { in_section = 1; next }
-    in_section && /^##[[:space:]]+/ { in_section = 0 }
-    in_section && NF > 0 && $0 !~ /^[[:space:]]*#/ { found = 1 }
-    END { exit(found ? 0 : 1) }
+    /^##[[:space:]]+\[Unreleased\]/ { unreleased = 1 }
+    /^##[[:space:]]+\[[0-9]+\.[0-9]+\.[0-9]+\][[:space:]]+-[[:space:]]+[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/ { in_version = 1; next }
+    /^##[[:space:]]+/ { in_version = 0 }
+    in_version && NF > 0 && $0 !~ /^[[:space:]]*#/ { content = 1 }
+    END { exit(unreleased && content ? 0 : 1) }
   ' "$changelog"
 }
 
@@ -120,10 +121,10 @@ if [ "$BAD" -gt 0 ]; then
 fi
 echo "[OK] All commits in ${COMMIT_RANGE} are English Conventional Commits."
 
-if ! changelog_unreleased_has_content; then
-  fail "CHANGELOG.md has no content under [Unreleased]."
+if ! changelog_release_ready; then
+  fail "CHANGELOG.md must keep [Unreleased] and have a non-empty archived '## [X.Y.Z] - YYYY-MM-DD' section."
 fi
-echo "[OK] CHANGELOG.md [Unreleased] has content."
+echo "[OK] CHANGELOG.md has [Unreleased] and an archived version section."
 
 if [ "$SKIP_GATE" = true ]; then
   echo "[WARN] --skip-gate: scripts/gate.sh --release was skipped."

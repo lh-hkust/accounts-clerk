@@ -8,7 +8,7 @@
 遵循 [SemVer 2.0.0](https://semver.org/lang/zh-CN/)：`MAJOR.MINOR.PATCH`，先行版本号与构建元数据不用于发布 tag。
 
 - **1.0 之前**使用 `0.MINOR.PATCH`，此阶段 `MINOR` 可包含破坏性变更，用户不得假定 `0.x` 之间兼容。
-- 当前仓库**无任何 git tag**，首个发布候选为 `0.1.0`。
+- 首个发布版本为 `0.1.0`（tag `v0.1.0`）；后续按本节规则递增。
 - `versionName` 与 tag 去掉 `v` 前缀后一致，发布时由 tag 注入；`versionCode` 为单调递增整数（每次发布必须严格大于上一次，不可复用或回退）。
 
 按 `main` 自上一个发布提交以来的 Conventional Commits 判定 bump：
@@ -60,7 +60,7 @@
 ## 3. CHANGELOG 规则
 
 - 仓库根 `CHANGELOG.md` 遵循 [Keep a Changelog 1.1.0](https://keepachangelog.com/zh-CN/1.1.0/) 与 SemVer；用中文描述变更，标识符与版本号保留英文原样。
-- 顶部始终保留 `## [Unreleased]`，下设 `Added` / `Changed` / `Fixed` / `Security` / `Deprecated` / `Removed` 六个小节；当前无任何历史版本条目，首个发布 `0.1.0` 时归档。
+- 顶部始终保留 `## [Unreleased]`，下设 `Added` / `Changed` / `Fixed` / `Security` / `Deprecated` / `Removed` 六个小节；首个版本 `0.1.0` 已归档，此后每次发布归档对应版本小节。
 - 每个发布版本小节标题为 `## [X.Y.Z] - YYYY-MM-DD`，只列用户可感知变更，按上列小节归类；条目用 English Conventional Commits 无法表达的业务语义以中文一句话说明，不粘贴原始 commit 列表。
 - 每次改变可观察行为的变更应在 `## [Unreleased]` 对应小节留一条记录；纯文档与内部 chore 可不写入。
 

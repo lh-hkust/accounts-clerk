@@ -16,7 +16,7 @@ Hermes（旧名 accounts-clerk）是本地优先的 Android 账号与多因子�
 - **显示与日志分离**：UI 默认全文显示身份标识值（[domain-terms.md](docs/reference/domain-terms.md)），但日志任何级别都必须脱敏（[logging-spec.md](docs/reference/logging-spec.md)）。
 - **版本范围**：V1 为身份标识、应用账户、标识绑定与停用预警；V2 规划设备绑定认证因子（如 Microsoft Authenticator）与密码纳管；见 [domain-terms.md](docs/reference/domain-terms.md)、[roadmap.md](docs/explanation/roadmap.md)。
 - **语言约定**：文档以中文为主；代码标识符、日志与 commit message 用英文；见 [git-workflow.md](docs/reference/git-workflow.md)、[logging-spec.md](docs/reference/logging-spec.md)。
-- **发行与 CI 事实**：当前无 git tag、尚无正式发行版（[release-policy.md](docs/reference/release-policy.md)）；面向 `main` 的 PR 触发 [pr-checks.yml](.github/workflows/pr-checks.yml)，发布构建由 `vX.Y.Z` tag 推送触发 [release.yml](.github/workflows/release.yml)，非 `main` 推送触发。
+- **发行与 CI 事实**：首个发布 tag 为 `v0.1.0`，后续版本判定见 [release-policy.md](docs/reference/release-policy.md)；面向 `main` 的 PR 触发 [pr-checks.yml](.github/workflows/pr-checks.yml)，发布构建由 `vX.Y.Z` tag 推送触发 [release.yml](.github/workflows/release.yml)，非 `main` 推送触发。
 
 ## 2. 最短命令表
 
